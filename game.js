@@ -1,9 +1,9 @@
 const { Engine, World, Bodies, Events, Runner } = Matter;
 
-// Supabase Storage 기본 경로
 const BASE_URL = "https://atudorbvxkuwxyrdfrez.supabase.co/storage/v1/object/public/chiikawa-faces/";
+const TOKEN_STORAGE_KEY = "chiikawa_game_tokens";
 
-// 11단계 캐릭터 설정 (반지름, 점수, 대체 색상, 이미지 URL)
+// 11단계 캐릭터 설정
 const LEVELS = [
   { level: 1,  radius: 16,  score: 1,  color: "#ffd6e0", img: `${BASE_URL}Chii_Lv1.png` },
   { level: 2,  radius: 22,  score: 3,  color: "#ffef9f", img: `${BASE_URL}Chii_Lv2.png` },
@@ -37,13 +37,17 @@ const DEADLINE_Y = 100;
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score");
+const tokensEl = document.getElementById("tokens");
 const nextPreviewEl = document.getElementById("next-preview");
 const gameOverOverlay = document.getElementById("game-over-overlay");
 const finalScoreEl = document.getElementById("final-score");
+const earnedTokensEl = document.getElementById("earned-tokens");
 const restartBtn = document.getElementById("restart-btn");
+const evolutionListEl = document.getElementById("evolution-list");
 
 let engine, world, runner;
 let score = 0;
+let totalTokens = Number(localStorage.getItem(TOKEN_STORAGE_KEY)) || 0;
 let currentLevel = 1;
 let nextLevel = 1;
 let dropX = CANVAS_W / 2;
@@ -51,8 +55,23 @@ let canDrop = true;
 let isGameOver = false;
 let overLineTimers = new Map();
 
+// 우측 진화 순서표 생성
+function renderEvolutionGuide() {
+  evolutionListEl.innerHTML = LEVELS.map((info) => `
+    <li class="evo-item">
+      <div class="evo-thumb" style="background-color: ${info.color};">
+        <img src="${info.img}" alt="Lv${info.level}" onerror="this.style.display='none'">
+      </div>
+      <span>Lv.${info.level}</span>
+    </li>
+  `).join("");
+}
+
+function updateTokenDisplay() {
+  tokensEl.textContent = totalTokens;
+}
+
 function randomStartLevel() {
-  // 수박 게임 기본 규칙: 1~5단계만 드롭됨
   return Math.floor(Math.random() * 5) + 1;
 }
 
@@ -72,16 +91,15 @@ function initGame() {
   world = engine.world;
   runner = Runner.create();
 
-  // 벽과 바닥 생성
   const wallThickness = 40;
   const ground = Bodies.rectangle(CANVAS_W / 2, CANVAS_H + wallThickness / 2, CANVAS_W + wallThickness * 2, wallThickness, { isStatic: true, friction: 0.5 });
   const leftWall = Bodies.rectangle(-wallThickness / 2, CANVAS_H / 2, wallThickness, CANVAS_H * 2, { isStatic: true, friction: 0.2 });
   const rightWall = Bodies.rectangle(CANVAS_W + wallThickness / 2, CANVAS_H / 2, wallThickness, CANVAS_H * 2, { isStatic: true, friction: 0.2 });
   World.add(world, [ground, leftWall, rightWall]);
 
-  // 상태 초기화
   score = 0;
   scoreEl.textContent = "0";
+  updateTokenDisplay();
   currentLevel = randomStartLevel();
   nextLevel = randomStartLevel();
   updateNextPreview();
@@ -91,7 +109,6 @@ function initGame() {
   overLineTimers.clear();
   gameOverOverlay.classList.add("hidden");
 
-  // 충돌(합체) 이벤트 등록
   Events.on(engine, "collisionStart", (event) => {
     if (isGameOver) return;
     event.pairs.forEach((pair) => {
@@ -100,7 +117,7 @@ function initGame() {
         if (bodyA.isMerging || bodyB.isMerging) return;
 
         const level = bodyA.level;
-        if (level >= 11) return; // 최대 단계는 더 이상 합체되지 않음
+        if (level >= 11) return;
 
         bodyA.isMerging = true;
         bodyB.isMerging = true;
@@ -112,7 +129,7 @@ function initGame() {
         overLineTimers.delete(bodyA.id);
         overLineTimers.delete(bodyB.id);
 
-        const nextInfo = LEVELS[level]; // index가 0부터라 level이 다음 단계 인덱스
+        const nextInfo = LEVELS[level];
         const newBody = createCharacterBody(midX, midY, nextInfo.level);
         World.add(world, newBody);
 
@@ -156,7 +173,18 @@ function dropCharacter() {
   }, 450);
 }
 
-// 마우스 / 터치 이벤트
+function triggerGameOver() {
+  isGameOver = true;
+  const earned = Math.floor(score / 1000);
+  totalTokens += earned;
+  localStorage.setItem(TOKEN_STORAGE_KEY, String(totalTokens));
+
+  finalScoreEl.textContent = score;
+  earnedTokensEl.textContent = earned;
+  updateTokenDisplay();
+  gameOverOverlay.classList.remove("hidden");
+}
+
 function getPointerX(e) {
   const rect = canvas.getBoundingClientRect();
   const clientX = e.touches ? e.touches[0].clientX : e.clientX;
@@ -181,11 +209,9 @@ canvas.addEventListener("pointerdown", (e) => {
 
 restartBtn.addEventListener("click", initGame);
 
-// 렌더링 루프
 function render() {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
-  // 게임 오버 데드라인 점선 그리기
   ctx.save();
   ctx.setLineDash([6, 6]);
   ctx.strokeStyle = "#cccccc";
@@ -196,7 +222,6 @@ function render() {
   ctx.stroke();
   ctx.restore();
 
-  // 드롭 대기 중인 캐릭터 및 가이드선 그리기
   if (canDrop && !isGameOver) {
     const info = LEVELS[currentLevel - 1];
     ctx.save();
@@ -211,7 +236,6 @@ function render() {
     drawCharacter(dropX, DROP_Y, 0, info);
   }
 
-  // 물리 월드 안의 캐릭터들 그리기 & 데드라인 체크
   const now = Date.now();
   const bodies = world.bodies;
   for (let i = 0; i < bodies.length; i++) {
@@ -221,15 +245,12 @@ function render() {
     const info = LEVELS[body.level - 1];
     drawCharacter(body.position.x, body.position.y, body.angle, info);
 
-    // 생성된 지 1.5초가 지난 캐릭터가 선을 넘은 상태로 1.5초 유지되면 게임 오버
     if (!isGameOver && now - body.createdAt > 1500) {
       if (body.position.y - info.radius < DEADLINE_Y) {
         if (!overLineTimers.has(body.id)) {
           overLineTimers.set(body.id, now);
         } else if (now - overLineTimers.get(body.id) > 1500) {
-          isGameOver = true;
-          finalScoreEl.textContent = score;
-          gameOverOverlay.classList.remove("hidden");
+          triggerGameOver();
         }
       } else {
         overLineTimers.delete(body.id);
@@ -245,7 +266,6 @@ function drawCharacter(x, y, angle, info) {
   ctx.translate(x, y);
   ctx.rotate(angle);
 
-  // 원형 클리핑
   ctx.beginPath();
   ctx.arc(0, 0, info.radius, 0, Math.PI * 2);
   ctx.closePath();
@@ -255,7 +275,6 @@ function drawCharacter(x, y, angle, info) {
     ctx.clip();
     ctx.drawImage(img, -info.radius, -info.radius, info.radius * 2, info.radius * 2);
   } else {
-    // 이미지 로딩 전이거나 실패 시 대체 원
     ctx.fillStyle = info.color;
     ctx.fill();
     ctx.strokeStyle = "#333333";
@@ -271,5 +290,6 @@ function drawCharacter(x, y, angle, info) {
   ctx.restore();
 }
 
+renderEvolutionGuide();
 initGame();
 render();
