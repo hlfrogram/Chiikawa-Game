@@ -1,12 +1,12 @@
 const { Engine, World, Bodies, Events, Runner, Vertices } = Matter;
 
 const SUPABASE_URL = "https://atudorbvxkuwxyrdfrez.supabase.co";
-// Supabase Dashboard -> Settings -> API -> anon public key를 넣으세요.
-const SUPABASE_ANON_KEY = "sb_publishable_Ant794X3oOoH91YXrZm6Tg_THZqDo0J";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ant794X3oOoH91YXrZm6Tg_THZqDo0J";
 const EXCLUDED_LEADERBOARD_NICKNAME = "hlfrogram";
 const SESSION_STORAGE_KEY = "chiikawa_session_user";
 
 const BASE_URL = `${SUPABASE_URL}/storage/v1/object/public/chiikawa-faces/`;
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 const LEVELS = [
   { level: 1,  radius: 17,  score: 1,  color: "#ffd6e0", img: `${BASE_URL}Chii_Lv1.png` },
@@ -25,6 +25,10 @@ const LEVELS = [
 const loadedImages = {};
 const hullVerticesCache = {};
 
+function hasValidKey() {
+  return Boolean(SUPABASE_PUBLISHABLE_KEY) && !SUPABASE_PUBLISHABLE_KEY.includes("여기에_본인_키");
+}
+
 function loadLevelImages() {
   LEVELS.forEach((info) => {
     const img = new Image();
@@ -36,7 +40,6 @@ function loadLevelImages() {
       updateNextPreview();
     };
     img.onerror = () => {
-      // CORS/정책 문제 시 crossOrigin 없이 재시도 (시각 표시용)
       const fallback = new Image();
       fallback.onload = () => {
         loadedImages[info.level] = fallback;
@@ -52,7 +55,6 @@ function loadLevelImages() {
   });
 }
 
-// 알파 채널 외곽 점으로부터 볼록 껍질(Convex Hull) 근사 생성 (실패 시 null)
 function extractHullVertices(img, targetRadius) {
   try {
     const size = 96;
@@ -119,7 +121,7 @@ const currentUserLabel = document.getElementById("current-user-label");
 const logoutBtn = document.getElementById("logout-btn");
 
 let authMode = "login";
-let currentUser = null; // { id, nickname, tokens, best_score }
+let currentUser = null;
 
 let engine, world, runner;
 let score = 0;
@@ -133,67 +135,64 @@ let isGameOver = false;
 let overLineTimers = new Map();
 let activeCountdowns = [];
 
-// --- Supabase REST Helpers ---
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function sbHeaders() {
-  return {
-    apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-    "Content-Type": "application/json",
-    Prefer: "return=representation"
-  };
-}
-
 async function fetchUserByNickname(nickname) {
-  const url = `${SUPABASE_URL}/rest/v1/chiikawa_users?nickname=eq.${encodeURIComponent(nickname)}&select=*`;
-  const res = await fetch(url, { headers: sbHeaders() });
-  if (!res.ok) throw new Error("DB 조회 실패");
-  const rows = await res.json();
-  return rows[0] || null;
+  const { data, error } = await sbClient
+    .from("chiikawa_users")
+    .select("*")
+    .eq("nickname", nickname)
+    .maybeSingle();
+  if (error) throw new Error(`DB 조회 실패: ${error.code || ""} ${error.message}`);
+  return data;
 }
 
 async function createUser(nickname, passwordHash) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/chiikawa_users`, {
-    method: "POST",
-    headers: sbHeaders(),
-    body: JSON.stringify({ nickname, password_hash: passwordHash, tokens: 0, best_score: 0 })
-  });
-  if (!res.ok) throw new Error("회원가입 실패(중복 닉네임 확인)");
-  const rows = await res.json();
-  return rows[0];
+  const { data, error } = await sbClient
+    .from("chiikawa_users")
+    .insert([{ nickname, password_hash: passwordHash, tokens: 0, best_score: 0 }])
+    .select()
+    .single();
+  if (error) throw new Error(`회원가입 실패: ${error.code || ""} ${error.message}`);
+  return data;
 }
 
 async function updateUserStats(id, tokens, bestScore) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/chiikawa_users?id=eq.${id}`, {
-    method: "PATCH",
-    headers: sbHeaders(),
-    body: JSON.stringify({ tokens, best_score: bestScore })
-  });
-  if (!res.ok) throw new Error("기록 저장 실패");
-  const rows = await res.json();
-  return rows[0];
+  const { data, error } = await sbClient
+    .from("chiikawa_users")
+    .update({ tokens, best_score: bestScore })
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) throw new Error(`기록 저장 실패: ${error.code || ""} ${error.message}`);
+  return data;
 }
 
 async function loadLeaderboard() {
-  if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
-    leaderboardListEl.innerHTML = `<li class="lb-item">anon key 설정 필요</li>`;
+  if (!hasValidKey()) {
+    leaderboardListEl.innerHTML = `<li class="lb-item">publishable key 설정 필요</li>`;
     return;
   }
-  const url = `${SUPABASE_URL}/rest/v1/chiikawa_users?nickname=neq.${encodeURIComponent(EXCLUDED_LEADERBOARD_NICKNAME)}&select=nickname,best_score&order=best_score.desc&limit=10`;
-  const res = await fetch(url, { headers: sbHeaders() });
-  if (!res.ok) return;
-  const rows = await res.json();
+  const { data, error } = await sbClient
+    .from("chiikawa_users")
+    .select("nickname,best_score")
+    .neq("nickname", EXCLUDED_LEADERBOARD_NICKNAME)
+    .order("best_score", { ascending: false })
+    .limit(10);
 
-  if (!rows.length) {
+  if (error) {
+    leaderboardListEl.innerHTML = `<li class="lb-item">리더보드 로드 실패</li>`;
+    return;
+  }
+  if (!data || !data.length) {
     leaderboardListEl.innerHTML = `<li class="lb-item">등록된 기록 없음</li>`;
     return;
   }
 
-  leaderboardListEl.innerHTML = rows.map((row, idx) => {
+  leaderboardListEl.innerHTML = data.map((row, idx) => {
     const rank = idx + 1;
     const rankClass = rank <= 3 ? `lb-rank-${rank}` : "";
     return `
@@ -211,7 +210,6 @@ function escapeHtml(str) {
   }[m]));
 }
 
-// --- Auth UI ---
 function setAuthMode(mode) {
   authMode = mode;
   authError.textContent = "";
@@ -241,15 +239,13 @@ authForm.addEventListener("submit", async (e) => {
   const password = authPassword.value;
   if (!nickname || !password) return;
 
-  if (authMode === "signup") {
-    if (password !== authPasswordConfirm.value) {
-      authError.textContent = "비밀번호 확인이 일치하지 않습니다.";
-      return;
-    }
+  if (authMode === "signup" && password !== authPasswordConfirm.value) {
+    authError.textContent = "비밀번호 확인이 일치하지 않습니다.";
+    return;
   }
 
-  if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
-    authError.textContent = "game.js에 SUPABASE_ANON_KEY를 먼저 입력하세요.";
+  if (!hasValidKey()) {
+    authError.textContent = "game.js에 SUPABASE_PUBLISHABLE_KEY를 먼저 입력하세요.";
     return;
   }
 
@@ -290,7 +286,6 @@ logoutBtn.addEventListener("click", () => {
 
 refreshLbBtn.addEventListener("click", loadLeaderboard);
 
-// --- Game Logic ---
 function renderEvolutionGuide() {
   evolutionListEl.innerHTML = LEVELS.map((info) => {
     const imgSrc = loadedImages[info.level] ? loadedImages[info.level].src : info.img;
@@ -306,7 +301,6 @@ function renderEvolutionGuide() {
 }
 
 function getSpawnLevel() {
-  // 초반에는 Lv.1~2 위주, 진행도에 따라 Lv.3~5 점진 해금
   if (dropCount < 5) {
     return Math.random() < 0.7 ? 1 : 2;
   }
@@ -479,7 +473,6 @@ function render() {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   activeCountdowns = [];
 
-  // 데드라인 점선
   ctx.save();
   ctx.setLineDash([6, 6]);
   ctx.strokeStyle = "#cccccc";
@@ -529,7 +522,6 @@ function render() {
     }
   }
 
-  // 카운트다운 표시
   if (activeCountdowns.length > 0 && !isGameOver) {
     const minRem = Math.min(...activeCountdowns.map((c) => c.remaining));
     ctx.save();
@@ -549,7 +541,7 @@ function drawCharacter(x, y, angle, info) {
   ctx.rotate(angle);
 
   const img = loadedImages[info.level];
-  const drawSize = info.radius * 2.25; // 귀 잘림 방지를 위한 여유
+  const drawSize = info.radius * 2.25;
 
   if (img) {
     ctx.drawImage(img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
@@ -570,14 +562,13 @@ function drawCharacter(x, y, angle, info) {
   ctx.restore();
 }
 
-// 초기 실행
 loadLevelImages();
 renderEvolutionGuide();
 loadLeaderboard();
 
 (async function restoreSession() {
   const savedNick = localStorage.getItem(SESSION_STORAGE_KEY);
-  if (savedNick && SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY") {
+  if (savedNick && hasValidKey()) {
     try {
       const user = await fetchUserByNickname(savedNick);
       if (user) {
