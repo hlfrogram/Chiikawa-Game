@@ -37,19 +37,11 @@
   </div>
 
   <div class="layout">
-    <aside class="leaderboard-panel">
-      <div class="panel-header">
-        <span class="label">LEADERBOARD</span>
-        <button id="refresh-lb-btn" class="mini-btn" type="button">새로고침</button>
-      </div>
-      <ol id="leaderboard-list" class="leaderboard-list"></ol>
-    </aside>
-
     <div class="game-container">
       <div class="top-bar">
         <span class="title-bar">Chiikawa Game</span>
         <div class="user-bar">
-          <span id="current-user-label">-</span>
+          <span id="current-user-label" class="user-pill">-</span>
           <button id="logout-btn" class="mini-btn" type="button">로그아웃</button>
         </div>
       </div>
@@ -69,6 +61,8 @@
         </div>
       </div>
 
+      <div id="deadline-alert" class="deadline-alert hidden">GAME OVER 1.5s</div>
+
       <div class="canvas-wrapper">
         <canvas id="game-canvas" width="360" height="540"></canvas>
         <div id="game-over-overlay" class="hidden">
@@ -80,9 +74,19 @@
       </div>
     </div>
 
-    <aside class="evolution-panel">
-      <span class="label">STAGE ORDER</span>
-      <ul id="evolution-list"></ul>
+    <aside class="side-column">
+      <section class="leaderboard-panel">
+        <div class="panel-header">
+          <span class="label">LEADERBOARD</span>
+          <button id="refresh-lb-btn" class="mini-btn" type="button">새로고침</button>
+        </div>
+        <ol id="leaderboard-list" class="leaderboard-list"></ol>
+      </section>
+
+      <section class="evolution-panel">
+        <span class="label">STAGE ORDER</span>
+        <div id="evolution-list" class="evolution-row"></div>
+      </section>
     </aside>
   </div>
 
