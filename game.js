@@ -2,7 +2,7 @@ const { Engine, World, Bodies, Events, Runner, Vertices } = Matter;
 
 const SUPABASE_URL = "https://atudorbvxkuwxyrdfrez.supabase.co";
 // Supabase Dashboard -> Settings -> API -> anon public key를 넣으세요.
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_ANON_KEY = "dPtjdejfjq3~";
 const EXCLUDED_LEADERBOARD_NICKNAME = "hlfrogram";
 const SESSION_STORAGE_KEY = "chiikawa_session_user";
 
