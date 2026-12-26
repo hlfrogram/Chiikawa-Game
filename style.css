@@ -130,13 +130,15 @@ body {
 }
 
 .mini-btn {
-  padding: 3px 8px;
+  padding: 3px 9px;
   font-size: 11px;
   font-weight: 700;
   border: 1.5px solid var(--line);
   background: var(--card);
   border-radius: 7px;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .layout {
@@ -144,7 +146,7 @@ body {
   flex-direction: row;
   align-items: flex-start;
   justify-content: center;
-  gap: 16px;
+  gap: 18px;
 }
 
 .game-container {
@@ -153,6 +155,7 @@ body {
   align-items: center;
   gap: 7px;
   width: calc(var(--box-h) * 360 / 540);
+  min-width: 320px;
 }
 
 .top-bar {
@@ -164,19 +167,22 @@ body {
 }
 
 .title-bar {
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.3px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .user-bar {
   display: flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
 }
 
 .user-pill {
-  max-width: 96px;
+  max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -277,20 +283,18 @@ canvas {
 }
 
 .side-column {
-  width: 230px;
-  height: calc(var(--box-h) + 84px);
+  width: 270px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .leaderboard-panel {
-  flex: 1;
-  min-height: 0;
+  max-height: 280px;
   background: var(--card);
   border: 2px solid var(--line);
   border-radius: 14px;
-  padding: 10px 12px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -315,7 +319,7 @@ canvas {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 5px 8px;
+  padding: 6px 9px;
   border-radius: 8px;
   border: 1.5px solid #dfd8cf;
   background: #faf7f2;
@@ -342,35 +346,36 @@ canvas {
   background: var(--card);
   border: 2px solid var(--line);
   border-radius: 14px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
   box-shadow: 0 6px 18px rgba(35, 32, 30, 0.06);
 }
 
 .evolution-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 3px;
+  justify-content: flex-start;
+  gap: 8px 9px;
   padding: 2px 0;
-  overflow-x: auto;
 }
 
 .evo-step {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   flex-shrink: 0;
 }
 
 .evo-thumb {
   border-radius: 999px;
-  border: 1px solid #d7d0c7;
-  background: #fcfaf7;
+  border: 1px solid #dfd8cf;
+  background: transparent;
+  padding: 1px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -400,9 +405,8 @@ canvas {
   .side-column {
     width: 100%;
     max-width: 420px;
-    height: auto;
   }
   .leaderboard-panel {
-    max-height: 180px;
+    max-height: 200px;
   }
 }
