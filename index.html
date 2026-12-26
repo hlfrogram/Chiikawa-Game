@@ -8,9 +8,53 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
 </head>
 <body>
+  <!-- 로그인 / 회원가입 모달 -->
+  <div id="auth-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h1 class="modal-title">Chiikawa Game</h1>
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab-btn active" type="button">로그인</button>
+        <button id="tab-signup" class="tab-btn" type="button">회원가입</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <label>
+          닉네임
+          <input id="auth-nickname" type="text" autocomplete="username" required placeholder="닉네임 입력">
+        </label>
+        <label>
+          비밀번호
+          <input id="auth-password" type="password" autocomplete="current-password" required placeholder="비밀번호 입력">
+        </label>
+        <label id="confirm-wrap" class="hidden">
+          비밀번호 확인
+          <input id="auth-password-confirm" type="password" autocomplete="new-password" placeholder="비밀번호 다시 입력">
+        </label>
+        <p id="auth-error" class="error-text"></p>
+        <button id="auth-submit" class="primary-btn" type="submit">로그인</button>
+      </form>
+    </div>
+  </div>
+
   <div class="layout">
+    <!-- 좌측: 스코어 리더보드 -->
+    <aside class="leaderboard-panel">
+      <div class="panel-header">
+        <span class="label">LEADERBOARD</span>
+        <button id="refresh-lb-btn" class="mini-btn" type="button">새로고침</button>
+      </div>
+      <ol id="leaderboard-list" class="leaderboard-list"></ol>
+    </aside>
+
+    <!-- 중앙: 게임 영역 -->
     <div class="game-container">
-      <div class="title-bar">Chiikawa Game</div>
+      <div class="top-bar">
+        <span class="title-bar">Chiikawa Game</span>
+        <div class="user-bar">
+          <span id="current-user-label">-</span>
+          <button id="logout-btn" class="mini-btn" type="button">로그아웃</button>
+        </div>
+      </div>
 
       <div class="header">
         <div class="stat-box">
@@ -33,14 +77,14 @@
           <h2>GAME OVER</h2>
           <p>최종 점수: <span id="final-score">0</span></p>
           <p>획득 토큰: +<span id="earned-tokens">0</span></p>
-          <button id="restart-btn">다시 하기</button>
+          <button id="restart-btn" class="primary-btn" type="button">다시 하기</button>
         </div>
       </div>
     </div>
 
-    <!-- 1~11단계 진화 순서표 -->
+    <!-- 우측: 1~11단계 순서표 -->
     <aside class="evolution-panel">
-      <span class="label">EVOLUTION</span>
+      <span class="label">STAGE ORDER</span>
       <ul id="evolution-list"></ul>
     </aside>
   </div>
