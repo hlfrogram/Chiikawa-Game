@@ -3,31 +3,46 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>먼작귀 수박 게임</title>
+  <title>Chiikawa Game</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
 </head>
 <body>
-  <div class="game-container">
-    <div class="header">
-      <div class="score-box">
-        <span class="label">SCORE</span>
-        <span id="score">0</span>
+  <div class="layout">
+    <div class="game-container">
+      <div class="title-bar">Chiikawa Game</div>
+
+      <div class="header">
+        <div class="stat-box">
+          <span class="label">SCORE</span>
+          <span id="score">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="label">TOKEN</span>
+          <span id="tokens">0</span>
+        </div>
+        <div class="next-box">
+          <span class="label">NEXT</span>
+          <div id="next-preview"></div>
+        </div>
       </div>
-      <div class="next-box">
-        <span class="label">NEXT</span>
-        <div id="next-preview"></div>
+
+      <div class="canvas-wrapper">
+        <canvas id="game-canvas" width="360" height="540"></canvas>
+        <div id="game-over-overlay" class="hidden">
+          <h2>GAME OVER</h2>
+          <p>최종 점수: <span id="final-score">0</span></p>
+          <p>획득 토큰: +<span id="earned-tokens">0</span></p>
+          <button id="restart-btn">다시 하기</button>
+        </div>
       </div>
     </div>
 
-    <div class="canvas-wrapper">
-      <canvas id="game-canvas" width="360" height="540"></canvas>
-      <div id="game-over-overlay" class="hidden">
-        <h2>GAME OVER</h2>
-        <p>최종 점수: <span id="final-score">0</span></p>
-        <button id="restart-btn">다시 하기</button>
-      </div>
-    </div>
+    <!-- 1~11단계 진화 순서표 -->
+    <aside class="evolution-panel">
+      <span class="label">EVOLUTION</span>
+      <ul id="evolution-list"></ul>
+    </aside>
   </div>
 
   <script src="game.js"></script>
