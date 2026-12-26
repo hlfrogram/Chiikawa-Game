@@ -9,7 +9,6 @@ const SESSION_STORAGE_KEY = "chiikawa_session_user";
 const BASE_URL = `${SUPABASE_URL}/storage/v1/object/public/chiikawa-faces/`;
 const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-// 이전보다 약 12~15% 축소된 반지름
 const LEVELS = [
   { level: 1,  radius: 14.5, score: 1,  img: `${BASE_URL}Chii_Lv1.png` },
   { level: 2,  radius: 19.5, score: 3,  img: `${BASE_URL}Chii_Lv2.png` },
@@ -291,8 +290,7 @@ refreshLbBtn.addEventListener("click", loadLeaderboard);
 function renderEvolutionGuide() {
   evolutionListEl.innerHTML = LEVELS.map((info) => {
     const imgSrc = loadedImages[info.level] ? loadedImages[info.level].src : info.img;
-    // 크기 가늠이 되도록 10px ~ 36px 사이로 계단식 축소
-    const px = Math.round(10 + ((info.level - 1) / 10) * 26);
+    const px = Math.round(14 + ((info.level - 1) / 10) * 24);
     return `
       <div class="evo-step" title="Lv.${info.level}">
         <div class="evo-thumb" style="width:${px}px;height:${px}px;">
