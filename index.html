@@ -6,9 +6,9 @@
   <title>Chiikawa Game</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <!-- 로그인 / 회원가입 모달 -->
   <div id="auth-modal" class="modal-backdrop">
     <div class="modal-card">
       <h1 class="modal-title">Chiikawa Game</h1>
@@ -37,7 +37,6 @@
   </div>
 
   <div class="layout">
-    <!-- 좌측: 스코어 리더보드 -->
     <aside class="leaderboard-panel">
       <div class="panel-header">
         <span class="label">LEADERBOARD</span>
@@ -46,7 +45,6 @@
       <ol id="leaderboard-list" class="leaderboard-list"></ol>
     </aside>
 
-    <!-- 중앙: 게임 영역 -->
     <div class="game-container">
       <div class="top-bar">
         <span class="title-bar">Chiikawa Game</span>
@@ -82,7 +80,6 @@
       </div>
     </div>
 
-    <!-- 우측: 1~11단계 순서표 -->
     <aside class="evolution-panel">
       <span class="label">STAGE ORDER</span>
       <ul id="evolution-list"></ul>
