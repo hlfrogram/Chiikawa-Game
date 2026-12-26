@@ -1,25 +1,27 @@
 const { Engine, World, Bodies, Events, Runner, Vertices } = Matter;
 
 const SUPABASE_URL = "https://atudorbvxkuwxyrdfrez.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ant794X3oOoH91YXrZm6Tg_THZqDo0J";
+// 아래 값만 본인 Supabase publishable 키로 교체하세요.
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_여기에_본인_키_붙여넣기";
 const EXCLUDED_LEADERBOARD_NICKNAME = "hlfrogram";
 const SESSION_STORAGE_KEY = "chiikawa_session_user";
 
 const BASE_URL = `${SUPABASE_URL}/storage/v1/object/public/chiikawa-faces/`;
 const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
+// 이전보다 약 12~15% 축소된 반지름
 const LEVELS = [
-  { level: 1,  radius: 17,  score: 1,  color: "#ffd6e0", img: `${BASE_URL}Chii_Lv1.png` },
-  { level: 2,  radius: 23,  score: 3,  color: "#ffef9f", img: `${BASE_URL}Chii_Lv2.png` },
-  { level: 3,  radius: 30,  score: 6,  color: "#d0f4de", img: `${BASE_URL}Chii_Lv3.png` },
-  { level: 4,  radius: 36,  score: 10, color: "#a9def9", img: `${BASE_URL}Chii_Lv4.png` },
-  { level: 5,  radius: 43,  score: 15, color: "#e4c1f9", img: `${BASE_URL}Chii_Lv5.png` },
-  { level: 6,  radius: 50,  score: 21, color: "#fcf6bd", img: `${BASE_URL}Chii_Lv6.png` },
-  { level: 7,  radius: 57,  score: 28, color: "#ff99c8", img: `${BASE_URL}Chii_Lv7.png` },
-  { level: 8,  radius: 66,  score: 36, color: "#caffbf", img: `${BASE_URL}Chii_Lv8.png` },
-  { level: 9,  radius: 76,  score: 45, color: "#9bf6ff", img: `${BASE_URL}Chii_Lv9.png` },
-  { level: 10, radius: 87,  score: 55, color: "#bdb2ff", img: `${BASE_URL}Chii_Lv10.png` },
-  { level: 11, radius: 99,  score: 66, color: "#ffc6ff", img: `${BASE_URL}Chii_Lv11.png` }
+  { level: 1,  radius: 14.5, score: 1,  img: `${BASE_URL}Chii_Lv1.png` },
+  { level: 2,  radius: 19.5, score: 3,  img: `${BASE_URL}Chii_Lv2.png` },
+  { level: 3,  radius: 25.5, score: 6,  img: `${BASE_URL}Chii_Lv3.png` },
+  { level: 4,  radius: 30.5, score: 10, img: `${BASE_URL}Chii_Lv4.png` },
+  { level: 5,  radius: 36.5, score: 15, img: `${BASE_URL}Chii_Lv5.png` },
+  { level: 6,  radius: 42.5, score: 21, img: `${BASE_URL}Chii_Lv6.png` },
+  { level: 7,  radius: 48.5, score: 28, img: `${BASE_URL}Chii_Lv7.png` },
+  { level: 8,  radius: 56,   score: 36, img: `${BASE_URL}Chii_Lv8.png` },
+  { level: 9,  radius: 64.5, score: 45, img: `${BASE_URL}Chii_Lv9.png` },
+  { level: 10, radius: 74,   score: 55, img: `${BASE_URL}Chii_Lv10.png` },
+  { level: 11, radius: 84,   score: 66, img: `${BASE_URL}Chii_Lv11.png` }
 ];
 
 const loadedImages = {};
@@ -90,7 +92,7 @@ function extractHullVertices(img, targetRadius) {
 
 const CANVAS_W = 360;
 const CANVAS_H = 540;
-const DROP_Y = 50;
+const DROP_Y = 48;
 const DEADLINE_Y = 100;
 const DEADLINE_MS = 1500;
 
@@ -99,6 +101,7 @@ const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score");
 const tokensEl = document.getElementById("tokens");
 const nextPreviewEl = document.getElementById("next-preview");
+const deadlineAlertEl = document.getElementById("deadline-alert");
 const gameOverOverlay = document.getElementById("game-over-overlay");
 const finalScoreEl = document.getElementById("final-score");
 const earnedTokensEl = document.getElementById("earned-tokens");
@@ -133,7 +136,6 @@ let dropX = CANVAS_W / 2;
 let canDrop = true;
 let isGameOver = false;
 let overLineTimers = new Map();
-let activeCountdowns = [];
 
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -289,13 +291,15 @@ refreshLbBtn.addEventListener("click", loadLeaderboard);
 function renderEvolutionGuide() {
   evolutionListEl.innerHTML = LEVELS.map((info) => {
     const imgSrc = loadedImages[info.level] ? loadedImages[info.level].src : info.img;
+    // 크기 가늠이 되도록 10px ~ 36px 사이로 계단식 축소
+    const px = Math.round(10 + ((info.level - 1) / 10) * 26);
     return `
-      <li class="evo-item">
-        <div class="evo-thumb" style="background-color: ${info.color};">
+      <div class="evo-step" title="Lv.${info.level}">
+        <div class="evo-thumb" style="width:${px}px;height:${px}px;">
           <img src="${imgSrc}" alt="Lv${info.level}" onerror="this.style.display='none'">
         </div>
-        <span>Lv.${info.level}</span>
-      </li>
+        <span class="evo-num">${info.level}</span>
+      </div>
     `;
   }).join("");
 }
@@ -341,7 +345,7 @@ function initGame() {
   canDrop = true;
   isGameOver = false;
   overLineTimers.clear();
-  activeCountdowns = [];
+  deadlineAlertEl.classList.add("hidden");
   gameOverOverlay.classList.add("hidden");
 
   Events.on(engine, "collisionStart", (event) => {
@@ -399,7 +403,6 @@ function createCharacterBody(x, y, level) {
   }
 
   body.level = level;
-  body.visualRadius = info.radius;
   body.isMerging = false;
   body.createdAt = Date.now();
   return body;
@@ -425,6 +428,7 @@ function dropCharacter() {
 async function triggerGameOver() {
   if (isGameOver) return;
   isGameOver = true;
+  deadlineAlertEl.classList.add("hidden");
 
   const earned = Math.floor(score / 1000);
   finalScoreEl.textContent = score;
@@ -471,11 +475,11 @@ restartBtn.addEventListener("click", initGame);
 
 function render() {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-  activeCountdowns = [];
+  const remainings = [];
 
   ctx.save();
   ctx.setLineDash([6, 6]);
-  ctx.strokeStyle = "#cccccc";
+  ctx.strokeStyle = "#d5cec4";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(0, DEADLINE_Y);
@@ -486,7 +490,7 @@ function render() {
   if (canDrop && !isGameOver) {
     const info = LEVELS[currentLevel - 1];
     ctx.save();
-    ctx.strokeStyle = "#eeeeee";
+    ctx.strokeStyle = "#eee8df";
     ctx.beginPath();
     ctx.moveTo(dropX, DROP_Y);
     ctx.lineTo(dropX, CANVAS_H);
@@ -511,7 +515,7 @@ function render() {
         }
         const elapsed = now - overLineTimers.get(body.id);
         const remaining = Math.max(0, (DEADLINE_MS - elapsed) / 1000);
-        activeCountdowns.push({ x: body.position.x, remaining });
+        remainings.push(remaining);
 
         if (elapsed >= DEADLINE_MS) {
           triggerGameOver();
@@ -522,14 +526,12 @@ function render() {
     }
   }
 
-  if (activeCountdowns.length > 0 && !isGameOver) {
-    const minRem = Math.min(...activeCountdowns.map((c) => c.remaining));
-    ctx.save();
-    ctx.fillStyle = "#d32f2f";
-    ctx.font = "bold 16px sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText(`GAME OVER ${minRem.toFixed(1)}s`, CANVAS_W - 10, DEADLINE_Y - 8);
-    ctx.restore();
+  if (remainings.length > 0 && !isGameOver) {
+    const minRem = Math.min(...remainings);
+    deadlineAlertEl.textContent = `GAME OVER ${minRem.toFixed(1)}s`;
+    deadlineAlertEl.classList.remove("hidden");
+  } else {
+    deadlineAlertEl.classList.add("hidden");
   }
 
   requestAnimationFrame(render);
@@ -541,19 +543,19 @@ function drawCharacter(x, y, angle, info) {
   ctx.rotate(angle);
 
   const img = loadedImages[info.level];
-  const drawSize = info.radius * 2.25;
+  const drawSize = info.radius * 2.08;
 
   if (img) {
     ctx.drawImage(img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
   } else {
     ctx.beginPath();
     ctx.arc(0, 0, info.radius, 0, Math.PI * 2);
-    ctx.fillStyle = info.color;
+    ctx.fillStyle = "#fcfaf7";
     ctx.fill();
     ctx.strokeStyle = "#333333";
     ctx.stroke();
     ctx.fillStyle = "#111111";
-    ctx.font = `bold ${Math.max(12, info.radius * 0.6)}px sans-serif`;
+    ctx.font = `bold ${Math.max(11, info.radius * 0.55)}px sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(info.level, 0, 0);
