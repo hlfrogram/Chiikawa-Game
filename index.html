@@ -9,7 +9,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <!-- 배경 레이어 (중앙 세로 맞춤 + 검은색 여백) -->
   <div id="wallpaper-layer" class="wallpaper-layer" aria-hidden="true">
     <div id="wallpaper-bg" class="wallpaper-bg"></div>
     <div id="snow-layer" class="snow-layer hidden">
@@ -45,7 +44,7 @@
     </div>
   </div>
 
-  <!-- 상점 팝업 (리스트형 + 미리보기) -->
+  <!-- 상점 팝업 -->
   <div id="shop-modal" class="modal-backdrop hidden">
     <div class="modal-card shop-card">
       <div class="shop-top">
@@ -76,7 +75,7 @@
         <button id="close-profile-btn" class="mini-btn" type="button">닫기</button>
       </div>
       <div class="profile-preview-row">
-        <img id="profile-avatar-preview" class="avatar-lg" src="" alt="프로필">
+        <div id="profile-avatar-preview" class="avatar-lg default-avatar"></div>
         <div>
           <div id="profile-type-badge" class="type-badge">user</div>
           <p class="muted-note">아이디(닉네임)와 프로필 이미지를 변경할 수 있습니다.</p>
@@ -88,7 +87,7 @@
           <input id="profile-nickname-input" type="text" required>
         </label>
         <label>
-          프로필 이미지 URL (비우면 Lv.1 기본)
+          프로필 이미지 URL (비우면 기본 회색)
           <input id="profile-avatar-input" type="url" placeholder="https://...">
         </label>
         <p id="profile-error" class="error-text"></p>
@@ -151,7 +150,7 @@
         <span class="title-bar">Chiikawa Game</span>
         <div class="user-bar">
           <button id="open-profile-btn" class="profile-chip" type="button">
-            <img id="header-avatar" class="avatar-xs" src="" alt="">
+            <span id="header-avatar" class="avatar-xs default-avatar"></span>
             <span id="current-user-label" class="user-pill">-</span>
           </button>
           <button id="open-mail-btn" class="mini-btn" type="button">메일 <span id="mail-badge">0</span></button>
@@ -191,7 +190,18 @@
 
       <div class="canvas-wrapper">
         <canvas id="game-canvas" width="360" height="540"></canvas>
-        <div id="game-over-overlay" class="hidden">
+
+        <!-- 시작 대기 / 그만두기 이후 오버레이 -->
+        <div id="idle-overlay" class="overlay-card-wrap">
+          <div class="go-card">
+            <span class="go-badge">READY</span>
+            <h2>Chiikawa Game</h2>
+            <p class="muted-note">상점 이용 후 시작하기를 눌러주세요.</p>
+            <button id="start-btn" class="primary-btn" type="button">시작하기</button>
+          </div>
+        </div>
+
+        <div id="game-over-overlay" class="hidden overlay-card-wrap">
           <div class="go-card">
             <span class="go-badge">FINISH</span>
             <h2>GAME OVER</h2>
@@ -202,10 +212,6 @@
             <button id="restart-btn" class="primary-btn" type="button">다시 하기</button>
           </div>
         </div>
-      </div>
-
-      <div class="bottom-actions">
-        <button id="quit-run-btn" class="mini-btn" type="button">그만두기 (상점이용)</button>
       </div>
     </div>
 
@@ -238,11 +244,14 @@
           <span id="delete-one-label" class="btn-main">하나 삭제</span>
           <span class="btn-cost">토큰 5</span>
         </button>
+        <button id="quit-run-btn" class="circle-btn quit-btn" type="button" title="토큰 미지급, 상점 이용 가능">
+          <span class="btn-main">그만두기</span>
+          <span class="btn-cost">정산 X</span>
+        </button>
       </div>
     </aside>
   </div>
 
-  <!-- 배경 감상용 우측 하단 UI 숨기기 버튼 -->
   <button id="toggle-ui-btn" class="hide-ui-btn" type="button">UI 숨기기</button>
 
   <script src="game.js"></script>
