@@ -154,7 +154,6 @@
             <span id="current-user-label" class="user-pill">-</span>
           </button>
           <button id="open-mail-btn" class="mini-btn" type="button">메일 <span id="mail-badge">0</span></button>
-          <button id="open-shop-btn" class="mini-btn" type="button">상점</button>
           <button id="logout-btn" class="mini-btn" type="button">로그아웃</button>
         </div>
       </div>
@@ -191,13 +190,12 @@
       <div class="canvas-wrapper">
         <canvas id="game-canvas" width="360" height="540"></canvas>
 
-        <!-- 시작 대기 / 그만두기 이후 오버레이 -->
         <div id="idle-overlay" class="overlay-card-wrap">
           <div class="go-card">
             <span class="go-badge">READY</span>
             <h2>Chiikawa Game</h2>
             <p class="muted-note">상점 이용 후 시작하기를 눌러주세요.</p>
-            <button id="start-btn" class="primary-btn" type="button">시작하기</button>
+            <button id="start-btn" class="primary-btn yellow-action" type="button">시작하기</button>
           </div>
         </div>
 
@@ -209,7 +207,7 @@
               <div class="go-row"><span>최종 점수</span><strong id="final-score">0</strong></div>
               <div class="go-row"><span>정산</span><strong id="earned-tokens">토큰 +0</strong></div>
             </div>
-            <button id="restart-btn" class="primary-btn" type="button">다시 하기</button>
+            <button id="restart-btn" class="primary-btn yellow-action" type="button">다시 하기</button>
           </div>
         </div>
       </div>
@@ -218,7 +216,10 @@
     <aside class="side-column">
       <section class="evolution-panel">
         <div class="panel-header">
-          <span class="label">STAGE ORDER</span>
+          <div class="stage-title-group">
+            <span class="label">STAGE ORDER</span>
+            <button id="open-shop-btn" class="mini-btn yellow-action" type="button">상점</button>
+          </div>
           <span id="unlocked-count" class="muted-note">3 / 11</span>
         </div>
         <div id="evolution-list" class="evolution-grid"></div>
@@ -236,23 +237,24 @@
       </section>
 
       <div class="action-dock">
-        <button id="shake-btn" class="circle-btn" type="button" title="토큰 7개로 3초 흔들기">
-          <span class="btn-main">흔들기</span>
-          <span class="btn-cost">토큰 7</span>
-        </button>
-        <button id="delete-one-btn" class="circle-btn delete-btn" type="button" title="토큰 5개로 하나 삭제">
-          <span id="delete-one-label" class="btn-main">하나 삭제</span>
-          <span class="btn-cost">토큰 5</span>
-        </button>
-        <button id="quit-run-btn" class="circle-btn quit-btn" type="button" title="토큰 미지급, 상점 이용 가능">
-          <span class="btn-main">그만두기</span>
-          <span class="btn-cost">정산 X</span>
+        <div class="dock-pair">
+          <button id="shake-btn" class="circle-btn" type="button" title="토큰 7개로 3초 흔들기">
+            <span class="btn-main">흔들기</span>
+            <span class="btn-cost">토큰 7</span>
+          </button>
+          <button id="delete-one-btn" class="circle-btn delete-btn" type="button" title="토큰 5개로 하나 삭제">
+            <span id="delete-one-label" class="btn-main">하나 삭제</span>
+            <span class="btn-cost">토큰 5</span>
+          </button>
+        </div>
+        <button id="quit-run-btn" class="quit-rect-btn" type="button" title="토큰 미지급, 상점 이용 가능">
+          그만두기 (정산 X)
         </button>
       </div>
     </aside>
   </div>
 
-  <button id="toggle-ui-btn" class="hide-ui-btn" type="button">UI 숨기기</button>
+  <button id="toggle-ui-btn" class="hide-ui-btn yellow-action" type="button">UI 숨기기</button>
 
   <script src="game.js"></script>
 </body>
