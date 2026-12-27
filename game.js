@@ -23,7 +23,6 @@ const LEVELS = [
   { level: 11, radius: 98, score: 42, file: "Chii_Lv11.png" }
 ];
 
-// 상점 가격 10배 상향 + 배경 5종(Milky_Way 최고가)
 const SHOP_CATALOG = {
   skin: [
     { id: "default", name: "기본 치이카와", desc: "기본 얼굴 스킨", price: 0, prefix: "Chii_Lv", preview: `${FACE_BASE_URL}Chii_Lv1.png` },
@@ -31,13 +30,13 @@ const SHOP_CATALOG = {
     { id: "retro",   name: "레트로 잉크",    desc: "고대비 톤",      price: 60, prefix: "Chii_Lv", filter: "contrast(1.22) sepia(0.18)", preview: `${FACE_BASE_URL}Chii_Lv5.png` }
   ],
   theme: [
-    { id: "black",    name: "블랙 기본",      desc: "검은 여백 배경",          price: 0,   wallpaper: "", bodyClass: "", snow: false },
-    { id: "snow_bg",  name: "스노우 눈사람",    desc: "눈 내림 + 연한 눈사람",    price: 20,  wallpaper: "", bodyClass: "theme-snow", snow: true },
-    { id: "chii",     name: "Chii 배경",      desc: "Chii.jpg + 눈 애니메이션", price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Chii.jpg`, bodyClass: "theme-snow", snow: true },
-    { id: "hachi",    name: "Hachi 배경",     desc: "Hachi.jpg + 눈 애니메이션", price: 50, wallpaper: `${WALLPAPER_BASE_URL}Hachi.jpg`, bodyClass: "theme-mint", snow: true },
-    { id: "usa",      name: "Usa 배경",       desc: "Usa.jpg + 눈 애니메이션",  price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Usa.jpg`, bodyClass: "theme-snow", snow: true },
-    { id: "rakko",    name: "Rakko 배경",     desc: "Rakko.jpg + 눈 애니메이션", price: 70, wallpaper: `${WALLPAPER_BASE_URL}Rakko.jpg`, bodyClass: "theme-lavender", snow: true },
-    { id: "milky",    name: "Milky Way 배경", desc: "Milky_Way.jpg 프리미엄",   price: 150, wallpaper: `${WALLPAPER_BASE_URL}Milky_Way.jpg`, bodyClass: "theme-snow", snow: true }
+    { id: "cream",    name: "크림 기본",      desc: "이전 파스텔 크림 톤",       price: 0,   wallpaper: "", bodyClass: "", snow: false },
+    { id: "snow_bg",  name: "스노우 눈사람",    desc: "눈 내림 + 연한 눈사람",       price: 20,  wallpaper: "", bodyClass: "theme-snow", snow: true },
+    { id: "chii",     name: "Chii 배경",      desc: "Chii.jpg 월페이퍼",           price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Chii.jpg`, bodyClass: "theme-snow", snow: false },
+    { id: "hachi",    name: "Hachi 배경",     desc: "Hachi.jpg 월페이퍼",          price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Hachi.jpg`, bodyClass: "theme-mint", snow: false },
+    { id: "usa",      name: "Usa 배경",       desc: "Usa.jpg 월페이퍼",            price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Usa.jpg`, bodyClass: "theme-snow", snow: false },
+    { id: "rakko",    name: "Rakko 배경",     desc: "Rakko.jpg 월페이퍼",          price: 70,  wallpaper: `${WALLPAPER_BASE_URL}Rakko.jpg`, bodyClass: "theme-lavender", snow: false },
+    { id: "milky",    name: "Milky Way 배경", desc: "Milky_Way.jpg 프리미엄",      price: 150, wallpaper: `${WALLPAPER_BASE_URL}Milky_Way.jpg`, bodyClass: "theme-snow", snow: false }
   ]
 };
 
@@ -85,8 +84,7 @@ function extractHullVertices(img, targetRadius) {
   try {
     const size = 96;
     const off = document.createElement("canvas");
-    off.width = size;
-    off.height = size;
+    off.width = size; off.height = size;
     const octx = off.getContext("2d");
     octx.drawImage(img, 0, 0, size, size);
     const data = octx.getImageData(0, 0, size, size).data;
@@ -131,6 +129,8 @@ const deadlineAlertEl = document.getElementById("deadline-alert");
 const deadlineTextEl = document.getElementById("deadline-text");
 const deadlineGaugeEl = document.getElementById("deadline-gauge");
 const statusToastEl = document.getElementById("status-toast");
+const idleOverlay = document.getElementById("idle-overlay");
+const startBtn = document.getElementById("start-btn");
 const gameOverOverlay = document.getElementById("game-over-overlay");
 const finalScoreEl = document.getElementById("final-score");
 const earnedTokensEl = document.getElementById("earned-tokens");
@@ -209,9 +209,9 @@ let isDeleteMode = false;
 let userPrefs = {
   unlockedLevels: [1, 2, 3],
   ownedSkins: ["default"],
-  ownedThemes: ["black"],
+  ownedThemes: ["cream"],
   equippedSkin: "default",
-  equippedTheme: "black",
+  equippedTheme: "cream",
   lv11BonusClaimed: false
 };
 
@@ -247,7 +247,14 @@ function initSnowParticles() {
 
 function applyThemeAndWallpaper() {
   const theme = getThemeConfig();
+  const isUiHidden = document.body.classList.contains("ui-hidden");
   document.body.className = theme.bodyClass || "";
+  if (theme.wallpaper) {
+    document.body.classList.add("has-wallpaper");
+  }
+  if (isUiHidden) {
+    document.body.classList.add("ui-hidden");
+  }
   wallpaperBgEl.style.backgroundImage = theme.wallpaper ? `url("${theme.wallpaper}")` : "none";
   snowLayerEl.classList.toggle("hidden", !theme.snow);
 }
@@ -264,9 +271,9 @@ function loadUserPrefs() {
       userPrefs = {
         unlockedLevels: Array.from(new Set([1, 2, 3, ...(p.unlockedLevels || [])])),
         ownedSkins: Array.from(new Set(["default", ...(p.ownedSkins || [])])),
-        ownedThemes: Array.from(new Set(["black", ...(p.ownedThemes || [])])),
+        ownedThemes: Array.from(new Set(["cream", ...(p.ownedThemes || [])])),
         equippedSkin: p.equippedSkin || "default",
-        equippedTheme: p.equippedTheme || "black",
+        equippedTheme: p.equippedTheme || "cream",
         lv11BonusClaimed: Boolean(p.lv11BonusClaimed)
       };
     }
@@ -356,7 +363,6 @@ async function loadLeaderboard() {
   }).join("");
 }
 
-// --- Mail ---
 async function loadMails() {
   if (!currentUser || !hasValidKey()) return;
   const { data, error } = await sbClient
@@ -366,8 +372,7 @@ async function loadMails() {
     .order("created_at", { ascending: false });
   if (error) return;
   const mails = data || [];
-  const unclaimed = mails.filter((m) => !m.claimed).length;
-  mailBadgeEl.textContent = String(unclaimed);
+  mailBadgeEl.textContent = String(mails.filter((m) => !m.claimed).length);
 
   if (!mails.length) {
     mailListEl.innerHTML = `<p class="muted-note">받은 메일이 없습니다.</p>`;
@@ -404,12 +409,12 @@ function escapeHtml(str) {
 }
 
 function syncAvatarUI() {
-  const src = (currentUser && currentUser.avatar_url) ? currentUser.avatar_url : `${FACE_BASE_URL}Chii_Lv1.png`;
-  headerAvatarEl.src = src;
-  profileAvatarPreview.src = src;
+  const url = currentUser && currentUser.avatar_url ? currentUser.avatar_url.trim() : "";
+  const bg = url ? `url("${url}")` : "none";
+  headerAvatarEl.style.backgroundImage = bg;
+  profileAvatarPreview.style.backgroundImage = bg;
 }
 
-// --- Auth ---
 function setAuthMode(mode) {
   authMode = mode;
   authError.textContent = "";
@@ -455,7 +460,7 @@ authForm.addEventListener("submit", async (e) => {
     loadMails();
     authModal.classList.add("hidden");
     loadLeaderboard();
-    initGame();
+    showIdleScreen();
   } catch (err) {
     authError.textContent = err.message || "오류가 발생했습니다.";
   }
@@ -467,7 +472,6 @@ logoutBtn.addEventListener("click", () => {
   authModal.classList.remove("hidden");
 });
 
-// --- Profile ---
 openProfileBtn.addEventListener("click", () => {
   if (!currentUser) return;
   profileError.textContent = "";
@@ -498,14 +502,9 @@ profileForm.addEventListener("submit", async (e) => {
   }
 });
 
-// --- Mail Modal ---
-openMailBtn.addEventListener("click", () => {
-  loadMails();
-  mailModal.classList.remove("hidden");
-});
+openMailBtn.addEventListener("click", () => { loadMails(); mailModal.classList.remove("hidden"); });
 closeMailBtn.addEventListener("click", () => mailModal.classList.add("hidden"));
 
-// --- Dev Console (Ctrl+Shift+D) ---
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d") {
     e.preventDefault();
@@ -537,25 +536,16 @@ devMailForm.addEventListener("submit", async (e) => {
   const { error } = await sbClient.from("chiikawa_mails").insert([{
     to_nickname: toNick,
     from_nickname: currentUser ? currentUser.nickname : "developer",
-    title,
-    body,
-    token_reward: tokenReward,
-    claimed: false
+    title, body, token_reward: tokenReward, claimed: false
   }]);
   devStatus.textContent = error ? `발송 실패: ${error.message}` : "메일 발송 완료";
-  if (!error) {
-    devMailTitle.value = "";
-    devMailBody.value = "";
-    devMailTokens.value = "0";
-  }
+  if (!error) { devMailTitle.value = ""; devMailBody.value = ""; devMailTokens.value = "0"; }
 });
 
-// --- Leaderboard ---
 lbTabScoreBtn.addEventListener("click", () => { lbMode = "score"; lbTabScoreBtn.classList.add("active"); lbTabTokenBtn.classList.remove("active"); loadLeaderboard(); });
 lbTabTokenBtn.addEventListener("click", () => { lbMode = "token"; lbTabTokenBtn.classList.add("active"); lbTabScoreBtn.classList.remove("active"); loadLeaderboard(); });
 refreshLbBtn.addEventListener("click", loadLeaderboard);
 
-// --- Shop ---
 function updateShopAvailability() {
   openShopBtn.disabled = isPlaying && !isGameOver;
 }
@@ -592,7 +582,7 @@ function renderShopItems() {
     const equipped = equippedId === item.id;
     const previewStyle = shopTab === "skin"
       ? `background-image:url("${item.preview}");background-color:#fffdf9;background-size:contain;background-repeat:no-repeat;`
-      : item.wallpaper ? `background-image:url("${item.wallpaper}");` : `background:#0f1115;`;
+      : item.wallpaper ? `background-image:url("${item.wallpaper}");` : `background:#f3efe9;`;
     return `
       <div class="shop-row">
         <div class="shop-row-left">
@@ -642,7 +632,6 @@ function renderShopItems() {
   });
 }
 
-// --- Stage Order ---
 function isLevelUnlocked(lv) { return lv <= 3 || userPrefs.unlockedLevels.includes(lv); }
 function unlockLevel(lv) {
   if (!userPrefs.unlockedLevels.includes(lv)) {
@@ -682,6 +671,21 @@ function updateNextPreview() {
   nextLevelLabelEl.textContent = `Lv.${info.level}`;
 }
 
+function showIdleScreen() {
+  if (runner) Runner.stop(runner);
+  if (engine) World.clear(engine.world);
+  isPlaying = false;
+  isGameOver = false;
+  isShaking = false;
+  isDeleteMode = false;
+  canvasWrapper.classList.remove("shaking", "delete-mode");
+  deadlineAlertEl.classList.add("hidden");
+  gameOverOverlay.classList.add("hidden");
+  idleOverlay.classList.remove("hidden");
+  updateShopAvailability();
+  updateActionButtons();
+}
+
 function initGame() {
   if (runner) Runner.stop(runner);
   if (engine) World.clear(engine.world);
@@ -690,7 +694,6 @@ function initGame() {
   world = engine.world;
   runner = Runner.create();
 
-  // 바닥, 좌/우 벽 + 천장 추가(흔들기 솟구침 방지)
   const t = 40;
   const ground = Bodies.rectangle(CANVAS_W / 2, CANVAS_H + t / 2, CANVAS_W + t * 2, t, { isStatic: true, friction: 0.5 });
   const ceiling = Bodies.rectangle(CANVAS_W / 2, -t / 2, CANVAS_W + t * 2, t, { isStatic: true, restitution: 0.2 });
@@ -718,6 +721,7 @@ function initGame() {
   canvasWrapper.classList.remove("shaking", "delete-mode");
   overLineTimers.clear();
   deadlineAlertEl.classList.add("hidden");
+  idleOverlay.classList.add("hidden");
   gameOverOverlay.classList.add("hidden");
   updateShopAvailability();
   updateActionButtons();
@@ -784,7 +788,7 @@ function createCharacterBody(x, y, level) {
 }
 
 function dropCharacter() {
-  if (!canDrop || isGameOver || isShaking || isDeleteMode) return;
+  if (!canDrop || !isPlaying || isGameOver || isShaking || isDeleteMode) return;
   canDrop = false;
   const info = LEVELS[currentLevel - 1];
   const clampedX = Math.max(info.radius + 2, Math.min(CANVAS_W - info.radius - 2, dropX));
@@ -801,12 +805,12 @@ function updateActionButtons() {
   const hasDel = currentUser && currentUser.tokens >= DELETE_ONE_COST;
   shakeBtn.disabled = !isPlaying || isGameOver || isShaking || isDeleteMode || !hasShake;
   deleteOneBtn.disabled = !isPlaying || isGameOver || isShaking || (!isDeleteMode && !hasDel);
+  quitRunBtn.disabled = !isPlaying || isGameOver;
   deleteOneBtn.classList.toggle("active-mode", isDeleteMode);
   canvasWrapper.classList.toggle("delete-mode", isDeleteMode);
   deleteOneLabelEl.textContent = isDeleteMode ? "취소" : "하나 삭제";
 }
 
-// 흔들기 (토큰 7, 3초 무적 + 종료 후 2.5초 안정화 무적)
 shakeBtn.addEventListener("click", async () => {
   if (shakeBtn.disabled || !currentUser) return;
   currentUser.tokens -= SHAKE_COST;
@@ -841,35 +845,18 @@ shakeBtn.addEventListener("click", async () => {
   }, SHAKE_DURATION_MS);
 });
 
-// 하나 삭제 (토큰 5, 토글 취소 가능)
 deleteOneBtn.addEventListener("click", () => {
   if (!isPlaying || isGameOver || isShaking) return;
-  if (isDeleteMode) {
-    isDeleteMode = false;
-    updateActionButtons();
-    showToast("하나 삭제 취소");
-    return;
-  }
-  if (!currentUser || currentUser.tokens < DELETE_ONE_COST) {
-    showToast("토큰이 부족합니다");
-    return;
-  }
+  if (isDeleteMode) { isDeleteMode = false; updateActionButtons(); showToast("하나 삭제 취소"); return; }
+  if (!currentUser || currentUser.tokens < DELETE_ONE_COST) { showToast("토큰이 부족합니다"); return; }
   isDeleteMode = true;
   updateActionButtons();
   showToast("삭제할 캐릭터를 탭하세요");
 });
 
-// 그만두기 (토큰 미지급 + 상점 진입 가능)
 quitRunBtn.addEventListener("click", () => {
   if (!isPlaying || isGameOver) return;
-  isPlaying = false;
-  isGameOver = true;
-  isShaking = false;
-  isDeleteMode = false;
-  canvasWrapper.classList.remove("shaking", "delete-mode");
-  deadlineAlertEl.classList.add("hidden");
-  updateShopAvailability();
-  updateActionButtons();
+  showIdleScreen();
   showToast("그만두기 완료 (토큰 미지급)");
 });
 
@@ -913,7 +900,7 @@ function getPointerPos(e) {
 }
 
 canvas.addEventListener("pointerdown", async (e) => {
-  if (isGameOver || isShaking) return;
+  if (!isPlaying || isGameOver || isShaking) return;
   const pos = getPointerPos(e);
 
   if (isDeleteMode && world && currentUser) {
@@ -941,7 +928,7 @@ canvas.addEventListener("pointerdown", async (e) => {
 });
 
 window.addEventListener("pointermove", (e) => {
-  if (!isDraggingDrop || isGameOver || isShaking || isDeleteMode) return;
+  if (!isDraggingDrop || !isPlaying || isGameOver || isShaking || isDeleteMode) return;
   const info = LEVELS[currentLevel - 1];
   dropX = Math.max(info.radius + 2, Math.min(CANVAS_W - info.radius - 2, getPointerPos(e).x));
 });
@@ -952,6 +939,7 @@ window.addEventListener("pointerup", () => {
   dropCharacter();
 });
 
+startBtn.addEventListener("click", initGame);
 restartBtn.addEventListener("click", initGame);
 
 toggleUiBtn.addEventListener("click", () => {
@@ -975,7 +963,7 @@ function render() {
   ctx.stroke();
   ctx.restore();
 
-  if (canDrop && !isGameOver && !isShaking && !isDeleteMode) {
+  if (canDrop && isPlaying && !isGameOver && !isShaking && !isDeleteMode) {
     const info = LEVELS[currentLevel - 1];
     ctx.save();
     ctx.strokeStyle = "#eee8df";
@@ -994,7 +982,7 @@ function render() {
     const info = LEVELS[body.level - 1];
     drawCharacter(body.position.x, body.position.y, body.angle, info);
 
-    if (!isGameOver && !isProtected && now - body.createdAt > 800) {
+    if (isPlaying && !isGameOver && !isProtected && now - body.createdAt > 800) {
       if (body.position.y - info.radius < DEADLINE_Y) {
         if (!overLineTimers.has(body.id)) overLineTimers.set(body.id, now);
         const elapsed = now - overLineTimers.get(body.id);
@@ -1006,7 +994,7 @@ function render() {
     }
   }
 
-  if (remainings.length > 0 && !isGameOver && !isProtected) {
+  if (remainings.length > 0 && isPlaying && !isGameOver && !isProtected) {
     const minRem = Math.min(...remainings);
     deadlineTextEl.textContent = `GAME OVER ${minRem.toFixed(1)}s`;
     deadlineGaugeEl.style.width = `${Math.max(0, Math.min(100, (minRem / (DEADLINE_MS / 1000)) * 100))}%`;
@@ -1044,6 +1032,7 @@ loadUserPrefs();
 loadLevelImages();
 renderEvolutionGuide();
 loadLeaderboard();
+syncAvatarUI();
 updateActionButtons();
 
 (async function restoreSession() {
@@ -1061,7 +1050,7 @@ updateActionButtons();
         renderEvolutionGuide();
         loadMails();
         authModal.classList.add("hidden");
-        initGame();
+        showIdleScreen();
       }
     } catch {}
   }
