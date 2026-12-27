@@ -1,7 +1,8 @@
 const { Engine, World, Bodies, Events, Runner, Vertices, Body } = Matter;
 
 const SUPABASE_URL = "https://atudorbvxkuwxyrdfrez.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ant794X3oOoH91YXrZm6Tg_THZqDo0J";
+// 아래 값만 본인 Supabase publishable 키로 교체하세요.
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_여기에_본인_키_붙여넣기";
 const EXCLUDED_LEADERBOARD_NICKNAME = "hlfrogram";
 const SESSION_STORAGE_KEY = "chiikawa_session_user";
 
@@ -31,7 +32,7 @@ const SHOP_CATALOG = {
   ],
   theme: [
     { id: "cream",    name: "크림 기본",      desc: "이전 파스텔 크림 톤",       price: 0,   wallpaper: "", bodyClass: "", snow: false },
-    { id: "snow_bg",  name: "스노우 눈사람",    desc: "눈 내림 + 연한 눈사람",       price: 20,  wallpaper: "", bodyClass: "theme-snow", snow: true },
+    { id: "snow_bg",  name: "스노우 눈사람",    desc: "하늘색 설원 + 눈 내림",       price: 20,  wallpaper: "", bodyClass: "theme-snow", snow: true },
     { id: "chii",     name: "Chii 배경",      desc: "Chii.jpg 월페이퍼",           price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Chii.jpg`, bodyClass: "theme-snow", snow: false },
     { id: "hachi",    name: "Hachi 배경",     desc: "Hachi.jpg 월페이퍼",          price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Hachi.jpg`, bodyClass: "theme-mint", snow: false },
     { id: "usa",      name: "Usa 배경",       desc: "Usa.jpg 월페이퍼",            price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Usa.jpg`, bodyClass: "theme-snow", snow: false },
@@ -249,12 +250,8 @@ function applyThemeAndWallpaper() {
   const theme = getThemeConfig();
   const isUiHidden = document.body.classList.contains("ui-hidden");
   document.body.className = theme.bodyClass || "";
-  if (theme.wallpaper) {
-    document.body.classList.add("has-wallpaper");
-  }
-  if (isUiHidden) {
-    document.body.classList.add("ui-hidden");
-  }
+  if (theme.wallpaper) document.body.classList.add("has-wallpaper");
+  if (isUiHidden) document.body.classList.add("ui-hidden");
   wallpaperBgEl.style.backgroundImage = theme.wallpaper ? `url("${theme.wallpaper}")` : "none";
   snowLayerEl.classList.toggle("hidden", !theme.snow);
 }
@@ -546,13 +543,14 @@ lbTabScoreBtn.addEventListener("click", () => { lbMode = "score"; lbTabScoreBtn.
 lbTabTokenBtn.addEventListener("click", () => { lbMode = "token"; lbTabTokenBtn.classList.add("active"); lbTabScoreBtn.classList.remove("active"); loadLeaderboard(); });
 refreshLbBtn.addEventListener("click", loadLeaderboard);
 
+// 시작하기 이후(진행 중)에만 상점 잠금
 function updateShopAvailability() {
-  openShopBtn.disabled = isPlaying && !isGameOver;
+  openShopBtn.disabled = Boolean(isPlaying && !isGameOver);
 }
 
 openShopBtn.addEventListener("click", () => {
   if (isPlaying && !isGameOver) {
-    showToast("게임 도중에는 상점에 들어갈 수 없습니다");
+    showToast("게임 진행 중에는 상점에 들어갈 수 없습니다");
     return;
   }
   shopTokensEl.textContent = currentUser ? currentUser.tokens : 0;
@@ -582,7 +580,7 @@ function renderShopItems() {
     const equipped = equippedId === item.id;
     const previewStyle = shopTab === "skin"
       ? `background-image:url("${item.preview}");background-color:#fffdf9;background-size:contain;background-repeat:no-repeat;`
-      : item.wallpaper ? `background-image:url("${item.wallpaper}");` : `background:#f3efe9;`;
+      : item.wallpaper ? `background-image:url("${item.wallpaper}");` : item.id === "snow_bg" ? `background:linear-gradient(180deg,#cfe8ff,#f7fbff);` : `background:#f3efe9;`;
     return `
       <div class="shop-row">
         <div class="shop-row-left">
