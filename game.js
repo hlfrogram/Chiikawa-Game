@@ -1,8 +1,7 @@
 const { Engine, World, Bodies, Events, Runner, Vertices, Body } = Matter;
 
 const SUPABASE_URL = "https://atudorbvxkuwxyrdfrez.supabase.co";
-// 아래 값만 본인 Supabase publishable 키로 교체하세요.
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_여기에_본인_키_붙여넣기";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ant794X3oOoH91YXrZm6Tg_THZqDo0J";
 const EXCLUDED_LEADERBOARD_NICKNAME = "hlfrogram";
 const SESSION_STORAGE_KEY = "chiikawa_session_user";
 
