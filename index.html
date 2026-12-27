@@ -9,6 +9,14 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+  <!-- 배경 레이어 (중앙 세로 맞춤 + 검은색 여백) -->
+  <div id="wallpaper-layer" class="wallpaper-layer" aria-hidden="true">
+    <div id="wallpaper-bg" class="wallpaper-bg"></div>
+    <div id="snow-layer" class="snow-layer hidden">
+      <div class="bg-snowman"></div>
+    </div>
+  </div>
+
   <!-- 로그인 / 회원가입 모달 -->
   <div id="auth-modal" class="modal-backdrop">
     <div class="modal-card">
@@ -37,7 +45,7 @@
     </div>
   </div>
 
-  <!-- 상점 팝업 -->
+  <!-- 상점 팝업 (리스트형 + 미리보기) -->
   <div id="shop-modal" class="modal-backdrop hidden">
     <div class="modal-card shop-card">
       <div class="shop-top">
@@ -56,22 +64,102 @@
         <button id="owned-only-btn" class="filter-btn" type="button">구매한 것만: OFF</button>
       </div>
 
-      <div id="shop-items" class="shop-items"></div>
+      <div id="shop-items" class="shop-list"></div>
     </div>
   </div>
 
-  <div class="layout">
+  <!-- 프로필 팝업 -->
+  <div id="profile-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="shop-top">
+        <h2>프로필</h2>
+        <button id="close-profile-btn" class="mini-btn" type="button">닫기</button>
+      </div>
+      <div class="profile-preview-row">
+        <img id="profile-avatar-preview" class="avatar-lg" src="" alt="프로필">
+        <div>
+          <div id="profile-type-badge" class="type-badge">user</div>
+          <p class="muted-note">아이디(닉네임)와 프로필 이미지를 변경할 수 있습니다.</p>
+        </div>
+      </div>
+      <form id="profile-form" class="auth-form">
+        <label>
+          새 닉네임
+          <input id="profile-nickname-input" type="text" required>
+        </label>
+        <label>
+          프로필 이미지 URL (비우면 Lv.1 기본)
+          <input id="profile-avatar-input" type="url" placeholder="https://...">
+        </label>
+        <p id="profile-error" class="error-text"></p>
+        <button class="primary-btn" type="submit">저장</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 메일함 팝업 -->
+  <div id="mail-modal" class="modal-backdrop hidden">
+    <div class="modal-card mail-card">
+      <div class="shop-top">
+        <h2>메일함</h2>
+        <button id="close-mail-btn" class="mini-btn" type="button">닫기</button>
+      </div>
+      <div id="mail-list" class="mail-list"></div>
+    </div>
+  </div>
+
+  <!-- 개발자 전용 팝업 (Ctrl+Shift+D) -->
+  <div id="dev-modal" class="modal-backdrop hidden">
+    <div class="modal-card dev-card">
+      <div class="shop-top">
+        <h2>개발자 콘솔</h2>
+        <button id="close-dev-btn" class="mini-btn" type="button">닫기</button>
+      </div>
+      <div class="dev-section">
+        <div class="panel-header">
+          <span class="label">계정 목록</span>
+          <button id="dev-refresh-users" class="mini-btn" type="button">새로고침</button>
+        </div>
+        <div id="dev-users-list" class="dev-users-list"></div>
+      </div>
+      <form id="dev-mail-form" class="auth-form">
+        <label>
+          받는 닉네임
+          <input id="dev-to-nick" type="text" required placeholder="대상 닉네임">
+        </label>
+        <label>
+          제목
+          <input id="dev-mail-title" type="text" required placeholder="보급 메일">
+        </label>
+        <label>
+          내용
+          <input id="dev-mail-body" type="text" required placeholder="메시지 내용">
+        </label>
+        <label>
+          첨부 토큰
+          <input id="dev-mail-tokens" type="number" min="0" value="0">
+        </label>
+        <p id="dev-status" class="error-text"></p>
+        <button class="primary-btn" type="submit">메일 발송</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="ui-shell" class="layout">
     <div class="game-container">
       <div class="top-bar">
         <span class="title-bar">Chiikawa Game</span>
         <div class="user-bar">
-          <span id="current-user-label" class="user-pill">-</span>
+          <button id="open-profile-btn" class="profile-chip" type="button">
+            <img id="header-avatar" class="avatar-xs" src="" alt="">
+            <span id="current-user-label" class="user-pill">-</span>
+          </button>
+          <button id="open-mail-btn" class="mini-btn" type="button">메일 <span id="mail-badge">0</span></button>
           <button id="open-shop-btn" class="mini-btn" type="button">상점</button>
           <button id="logout-btn" class="mini-btn" type="button">로그아웃</button>
         </div>
       </div>
 
-      <!-- 높이를 고정해 표시 여부와 무관하게 상자가 들썩이지 않음 -->
       <div class="alert-slot">
         <div id="deadline-alert" class="deadline-alert hidden">
           <span id="deadline-text">GAME OVER 1.0s</span>
@@ -115,6 +203,10 @@
           </div>
         </div>
       </div>
+
+      <div class="bottom-actions">
+        <button id="quit-run-btn" class="mini-btn" type="button">그만두기 (상점이용)</button>
+      </div>
     </div>
 
     <aside class="side-column">
@@ -137,14 +229,21 @@
         <ol id="leaderboard-list" class="leaderboard-list"></ol>
       </section>
 
-      <div class="shake-dock">
-        <button id="shake-btn" class="shake-circle-btn" type="button" title="토큰 3개로 3초 흔들기">
-          <span class="shake-main">흔들기</span>
-          <span class="shake-cost">토큰 3</span>
+      <div class="action-dock">
+        <button id="shake-btn" class="circle-btn" type="button" title="토큰 7개로 3초 흔들기">
+          <span class="btn-main">흔들기</span>
+          <span class="btn-cost">토큰 7</span>
+        </button>
+        <button id="delete-one-btn" class="circle-btn delete-btn" type="button" title="토큰 5개로 하나 삭제">
+          <span id="delete-one-label" class="btn-main">하나 삭제</span>
+          <span class="btn-cost">토큰 5</span>
         </button>
       </div>
     </aside>
   </div>
+
+  <!-- 배경 감상용 우측 하단 UI 숨기기 버튼 -->
+  <button id="toggle-ui-btn" class="hide-ui-btn" type="button">UI 숨기기</button>
 
   <script src="game.js"></script>
 </body>
