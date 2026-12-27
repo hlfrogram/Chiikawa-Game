@@ -9,6 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+  <!-- 로그인 / 회원가입 모달 -->
   <div id="auth-modal" class="modal-backdrop">
     <div class="modal-card">
       <h1 class="modal-title">Chiikawa Game</h1>
@@ -36,20 +37,56 @@
     </div>
   </div>
 
+  <!-- 상점 팝업 -->
+  <div id="shop-modal" class="modal-backdrop hidden">
+    <div class="modal-card shop-card">
+      <div class="shop-top">
+        <h2>상점</h2>
+        <div class="shop-meta">
+          <span class="shop-token-pill">TOKEN <strong id="shop-tokens">0</strong></span>
+          <button id="close-shop-btn" class="mini-btn" type="button">닫기</button>
+        </div>
+      </div>
+
+      <div class="shop-controls">
+        <div class="auth-tabs">
+          <button id="shop-tab-skin" class="tab-btn active" type="button">스킨</button>
+          <button id="shop-tab-theme" class="tab-btn" type="button">테마</button>
+        </div>
+        <button id="owned-only-btn" class="filter-btn" type="button">구매한 것만: OFF</button>
+      </div>
+
+      <div id="shop-items" class="shop-items"></div>
+    </div>
+  </div>
+
   <div class="layout">
     <div class="game-container">
       <div class="top-bar">
         <span class="title-bar">Chiikawa Game</span>
         <div class="user-bar">
           <span id="current-user-label" class="user-pill">-</span>
+          <button id="open-shop-btn" class="mini-btn" type="button">상점</button>
           <button id="logout-btn" class="mini-btn" type="button">로그아웃</button>
         </div>
       </div>
 
+      <!-- 높이를 고정해 표시 여부와 무관하게 상자가 들썩이지 않음 -->
+      <div class="alert-slot">
+        <div id="deadline-alert" class="deadline-alert hidden">
+          <span id="deadline-text">GAME OVER 1.0s</span>
+          <div class="gauge-track">
+            <div id="deadline-gauge" class="gauge-fill"></div>
+          </div>
+        </div>
+        <div id="status-toast" class="status-toast hidden"></div>
+      </div>
+
       <div class="header">
-        <div class="stat-box">
+        <div class="stat-box score-wrap">
           <span class="label">SCORE</span>
           <span id="score">0</span>
+          <div id="floating-scores" class="floating-scores"></div>
         </div>
         <div class="stat-box">
           <span class="label">TOKEN</span>
@@ -57,36 +94,55 @@
         </div>
         <div class="next-box">
           <span class="label">NEXT</span>
-          <div id="next-preview"></div>
+          <div class="next-content">
+            <div id="next-preview"></div>
+            <span id="next-level-label" class="next-lv">Lv.1</span>
+          </div>
         </div>
       </div>
-
-      <div id="deadline-alert" class="deadline-alert hidden">GAME OVER 1.5s</div>
 
       <div class="canvas-wrapper">
         <canvas id="game-canvas" width="360" height="540"></canvas>
         <div id="game-over-overlay" class="hidden">
-          <h2>GAME OVER</h2>
-          <p>최종 점수: <span id="final-score">0</span></p>
-          <p>획득 토큰: +<span id="earned-tokens">0</span></p>
-          <button id="restart-btn" class="primary-btn" type="button">다시 하기</button>
+          <div class="go-card">
+            <span class="go-badge">FINISH</span>
+            <h2>GAME OVER</h2>
+            <div class="go-stats">
+              <div class="go-row"><span>최종 점수</span><strong id="final-score">0</strong></div>
+              <div class="go-row"><span>정산</span><strong id="earned-tokens">토큰 +0</strong></div>
+            </div>
+            <button id="restart-btn" class="primary-btn" type="button">다시 하기</button>
+          </div>
         </div>
       </div>
     </div>
 
     <aside class="side-column">
+      <section class="evolution-panel">
+        <div class="panel-header">
+          <span class="label">STAGE ORDER</span>
+          <span id="unlocked-count" class="muted-note">3 / 11</span>
+        </div>
+        <div id="evolution-list" class="evolution-grid"></div>
+      </section>
+
       <section class="leaderboard-panel">
         <div class="panel-header">
-          <span class="label">LEADERBOARD</span>
+          <div class="lb-tabs">
+            <button id="lb-tab-score" class="lb-tab active" type="button">SCORE</button>
+            <button id="lb-tab-token" class="lb-tab" type="button">TOKEN</button>
+          </div>
           <button id="refresh-lb-btn" class="mini-btn" type="button">새로고침</button>
         </div>
         <ol id="leaderboard-list" class="leaderboard-list"></ol>
       </section>
 
-      <section class="evolution-panel">
-        <span class="label">STAGE ORDER</span>
-        <div id="evolution-list" class="evolution-row"></div>
-      </section>
+      <div class="shake-dock">
+        <button id="shake-btn" class="shake-circle-btn" type="button" title="토큰 3개로 3초 흔들기">
+          <span class="shake-main">흔들기</span>
+          <span class="shake-cost">토큰 3</span>
+        </button>
+      </div>
     </aside>
   </div>
 
