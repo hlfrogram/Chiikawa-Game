@@ -232,15 +232,16 @@ let overLineTimers = new Map();
 let toastTimer = null;
 
 function initSnowParticles() {
-  for (let i = 0; i < 32; i++) {
+  snowLayerEl.querySelectorAll(".snowflake").forEach((n) => n.remove());
+  for (let i = 0; i < 65; i++) {
     const flake = document.createElement("div");
     flake.className = "snowflake";
-    const size = 3 + Math.random() * 5;
+    const size = 4 + Math.random() * 7;
     flake.style.width = `${size}px`;
     flake.style.height = `${size}px`;
     flake.style.left = `${Math.random() * 100}%`;
-    flake.style.animationDuration = `${6 + Math.random() * 8}s`;
-    flake.style.animationDelay = `${-Math.random() * 10}s`;
+    flake.style.animationDuration = `${3.8 + Math.random() * 5.2}s`;
+    flake.style.animationDelay = `${-Math.random() * 6}s`;
     snowLayerEl.appendChild(flake);
   }
 }
@@ -481,6 +482,7 @@ authForm.addEventListener("submit", async (e) => {
 logoutBtn.addEventListener("click", () => {
   localStorage.removeItem(SESSION_STORAGE_KEY);
   currentUser = null;
+  profileModal.classList.add("hidden");
   authModal.classList.remove("hidden");
 });
 
