@@ -44,12 +44,14 @@ body {
   overflow-x: hidden;
 }
 
+/* 스노우 눈사람 배경: 눈이 잘 보이도록 하늘색 진하게 조정 */
 body.theme-snow:not(.has-wallpaper) {
-  background: linear-gradient(180deg, #cfe8ff 0%, #e7f3ff 62%, #f7fbff 100%);
+  background: linear-gradient(180deg, #9fd0ff 0%, #c6e4ff 58%, #e4f2ff 100%);
 }
 
+/* 월페이퍼 여백은 무서운 검은색 대신 기본 크림 톤 */
 body.has-wallpaper {
-  background: #07080b;
+  background: var(--bg);
 }
 
 .wallpaper-layer {
@@ -65,7 +67,7 @@ body.has-wallpaper {
 }
 
 body.has-wallpaper .wallpaper-layer {
-  background: #07080b;
+  background: var(--bg);
 }
 
 .wallpaper-bg {
@@ -84,49 +86,55 @@ body.has-wallpaper .wallpaper-layer {
   z-index: -1;
 }
 
+/* 테두리 없이 머리와 몸통이 자연스럽게 이어지는 둥근 눈사람 */
 .bg-snowman {
   position: fixed;
   left: 5%;
   bottom: 4%;
-  width: 72px;
-  height: 98px;
-  opacity: 0.55;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  width: 82px;
+  height: 92px;
+  opacity: 0.72;
 }
 
 .bg-snowman::before {
   content: "";
-  width: 40px;
-  height: 40px;
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
+  width: 52px;
+  height: 46px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 1.5px solid #b8d3ea;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #eef6ff 100%);
+  z-index: 2;
 }
 
 .bg-snowman::after {
   content: "";
-  width: 64px;
-  height: 58px;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 74px;
+  height: 62px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 1.5px solid #b8d3ea;
-  margin-top: -7px;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e4f0fb 100%);
+  box-shadow: 0 8px 16px rgba(98, 145, 190, 0.25);
+  z-index: 1;
 }
 
 .snowflake {
   position: fixed;
   top: -12px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 0 4px rgba(144, 188, 224, 0.6);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.7);
   animation: snowFall linear infinite;
 }
 
 @keyframes snowFall {
   0% { transform: translateY(-10px) translateX(0); opacity: 0.95; }
-  100% { transform: translateY(105vh) translateX(18px); opacity: 0.25; }
+  100% { transform: translateY(105vh) translateX(18px); opacity: 0.3; }
 }
 
 .hidden { display: none !important; }
@@ -156,7 +164,7 @@ body.ui-hidden #ui-shell { opacity: 0; pointer-events: none; }
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(20, 22, 27, 0.55);
+  background: rgba(20, 22, 27, 0.52);
   backdrop-filter: blur(3px);
   display: flex;
   justify-content: center;
@@ -225,6 +233,9 @@ body.ui-hidden #ui-shell { opacity: 0; pointer-events: none; }
 
 .mail-card-item { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; display: flex; flex-direction: column; gap: 6px; }
 .mail-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; }
+.mail-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.mail-del-btn { background: #ffe5e5; color: #b71c1c; border-color: #c62828; }
+
 .dev-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; padding: 6px 8px; border-radius: 8px; background: #f5f2ec; border: 1px solid #d7d0c6; }
 
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -242,7 +253,8 @@ body.ui-hidden #ui-shell { opacity: 0; pointer-events: none; }
 
 .layout { display: flex; flex-direction: row; align-items: flex-start; justify-content: center; gap: 16px; }
 
-.game-container { display: flex; flex-direction: column; align-items: center; gap: 5px; width: calc(var(--box-h) * 360 / 540); min-width: 340px; }
+/* 캔버스 비율(360:540)을 유지해 치이카와 얼굴이 눌리지 않도록 고정 */
+.game-container { display: flex; flex-direction: column; align-items: center; gap: 5px; width: calc(var(--box-h) * 360 / 540); }
 
 .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .title-bar { font-size: 15px; font-weight: 800; color: var(--ink); white-space: nowrap; flex-shrink: 0; }
@@ -294,7 +306,7 @@ body.has-wallpaper .title-bar { color: #ffffff; text-shadow: 0 1px 4px rgba(0, 0
 .next-lv { font-size: 11px; font-weight: 800; }
 
 .canvas-wrapper {
-  position: relative; width: 100%; height: var(--box-h);
+  position: relative; width: 100%; aspect-ratio: 360 / 540;
   background: var(--canvas-bg); border: 2.5px solid var(--line);
   border-radius: 14px; overflow: hidden;
 }
@@ -307,6 +319,20 @@ body.has-wallpaper .title-bar { color: #ffffff; text-shadow: 0 1px 4px rgba(0, 0
 }
 
 canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+/* 투명 배경 위에 시작하기 버튼 하나만 표시 */
+.idle-btn-wrap {
+  position: absolute; inset: 0;
+  background: transparent;
+  display: flex; justify-content: center; align-items: center;
+  z-index: 10;
+}
+.start-only-btn {
+  padding: 13px 34px;
+  font-size: 17px;
+  border-radius: 999px;
+  box-shadow: 0 5px 0 var(--line);
+}
 
 .overlay-card-wrap {
   position: absolute; inset: 0; background: rgba(20, 22, 27, 0.45);
@@ -371,10 +397,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   cursor: pointer;
   box-shadow: 0 3px 0 var(--line);
 }
-.quit-rect-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
+.quit-rect-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 @media (max-width: 780px) {
   :root { --box-h: clamp(350px, 56vh, 500px); }
