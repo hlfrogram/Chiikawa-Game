@@ -1,4 +1,4 @@
-const { Engine, World, Bodies, Events, Runner, Body } = Matter;
+const { Engine, World, Bodies, Events, Runner, Vertices, Body } = Matter;
 
 const SUPABASE_URL = "https://atudorbvxkuwxyrdfrez.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ant794X3oOoH91YXrZm6Tg_THZqDo0J";
@@ -41,6 +41,7 @@ const SHOP_CATALOG = {
 };
 
 const loadedImages = {};
+const hullVerticesCache = {};
 
 function hasValidKey() {
   return Boolean(SUPABASE_PUBLISHABLE_KEY) && !SUPABASE_PUBLISHABLE_KEY.includes("여기에_본인_키");
@@ -62,6 +63,7 @@ function loadLevelImages() {
     img.crossOrigin = "anonymous";
     img.onload = () => {
       loadedImages[info.level] = img;
+      hullVerticesCache[info.level] = extractHullVertices(img, info.radius);
       renderEvolutionGuide();
       updateNextPreview();
     };
@@ -69,6 +71,7 @@ function loadLevelImages() {
       const fallback = new Image();
       fallback.onload = () => {
         loadedImages[info.level] = fallback;
+        hullVerticesCache[info.level] = extractHullVertices(fallback, info.radius);
         renderEvolutionGuide();
         updateNextPreview();
       };
@@ -76,6 +79,32 @@ function loadLevelImages() {
     };
     img.src = url;
   });
+}
+
+function extractHullVertices(img, targetRadius) {
+  try {
+    const size = 96;
+    const off = document.createElement("canvas");
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext("2d");
+    octx.drawImage(img, 0, 0, size, size);
+    const data = octx.getImageData(0, 0, size, size).data;
+    const points = [];
+    for (let y = 0; y < size; y += 3) {
+      for (let x = 0; x < size; x += 3) {
+        if (data[(y * size + x) * 4 + 3] > 40) {
+          const scale = (targetRadius * 2) / size;
+          points.push({ x: (x - size / 2) * scale, y: (y - size / 2) * scale });
+        }
+      }
+    }
+    if (points.length < 6) return null;
+    const hull = Vertices.hull(points);
+    return hull && hull.length >= 3 ? hull : null;
+  } catch {
+    return null;
+  }
 }
 
 const CANVAS_W = 360;
@@ -859,7 +888,12 @@ function initGame() {
 function createCharacterBody(x, y, level) {
   const info = LEVELS[level - 1];
   const opts = { restitution: 0.42, friction: 0.35, density: 0.002 + level * 0.0005 };
-  const body = Bodies.circle(x, y, info.radius, opts);
+  let body = null;
+  const hull = hullVerticesCache[level];
+  if (hull) {
+    try { body = Bodies.fromVertices(x, y, [hull], opts, true); } catch { body = null; }
+  }
+  if (!body) body = Bodies.circle(x, y, info.radius, opts);
   body.level = level;
   body.isMerging = false;
   body.createdAt = Date.now();
