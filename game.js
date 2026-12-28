@@ -232,7 +232,7 @@ let overLineTimers = new Map();
 let toastTimer = null;
 
 function initSnowParticles() {
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 32; i++) {
     const flake = document.createElement("div");
     flake.className = "snowflake";
     const size = 3 + Math.random() * 5;
@@ -378,15 +378,18 @@ async function loadMails() {
     <div class="mail-card-item">
       <div class="mail-head"><span>${escapeHtml(m.title)}</span><span>토큰 +${m.token_reward}</span></div>
       <p class="shop-row-desc">${escapeHtml(m.body)} (from ${escapeHtml(m.from_nickname)})</p>
-      <button class="mini-btn" data-mail-id="${m.id}" data-reward="${m.token_reward}" ${m.claimed ? "disabled" : ""}>
-        ${m.claimed ? "수령 완료" : "수령하기"}
-      </button>
+      <div class="mail-actions">
+        <button class="mini-btn" data-claim-id="${m.id}" data-reward="${m.token_reward}" ${m.claimed ? "disabled" : ""}>
+          ${m.claimed ? "수령 완료" : "수령하기"}
+        </button>
+        <button class="mini-btn mail-del-btn" data-delete-id="${m.id}" type="button">삭제</button>
+      </div>
     </div>
   `).join("");
 
-  mailListEl.querySelectorAll("button[data-mail-id]").forEach((btn) => {
+  mailListEl.querySelectorAll("button[data-claim-id]").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      const id = btn.dataset.mailId;
+      const id = btn.dataset.claimId;
       const reward = Number(btn.dataset.reward) || 0;
       const { error: upErr } = await sbClient.from("chiikawa_mails").update({ claimed: true }).eq("id", id);
       if (upErr) return;
@@ -396,6 +399,19 @@ async function loadMails() {
       showToast(`메일 수령! 토큰 +${reward}`);
       loadMails();
       loadLeaderboard();
+    });
+  });
+
+  mailListEl.querySelectorAll("button[data-delete-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.deleteId;
+      const { error: delErr } = await sbClient.from("chiikawa_mails").delete().eq("id", id);
+      if (delErr) {
+        showToast("메일 삭제 실패");
+        return;
+      }
+      showToast("메일이 삭제되었습니다");
+      loadMails();
     });
   });
 }
@@ -542,7 +558,6 @@ lbTabScoreBtn.addEventListener("click", () => { lbMode = "score"; lbTabScoreBtn.
 lbTabTokenBtn.addEventListener("click", () => { lbMode = "token"; lbTabTokenBtn.classList.add("active"); lbTabScoreBtn.classList.remove("active"); loadLeaderboard(); });
 refreshLbBtn.addEventListener("click", loadLeaderboard);
 
-// 시작하기 이후(진행 중)에만 상점 잠금
 function updateShopAvailability() {
   openShopBtn.disabled = Boolean(isPlaying && !isGameOver);
 }
@@ -579,7 +594,7 @@ function renderShopItems() {
     const equipped = equippedId === item.id;
     const previewStyle = shopTab === "skin"
       ? `background-image:url("${item.preview}");background-color:#fffdf9;background-size:contain;background-repeat:no-repeat;`
-      : item.wallpaper ? `background-image:url("${item.wallpaper}");` : item.id === "snow_bg" ? `background:linear-gradient(180deg,#cfe8ff,#f7fbff);` : `background:#f3efe9;`;
+      : item.wallpaper ? `background-image:url("${item.wallpaper}");` : item.id === "snow_bg" ? `background:linear-gradient(180deg,#9fd0ff,#e4f2ff);` : `background:#f3efe9;`;
     return `
       <div class="shop-row">
         <div class="shop-row-left">
