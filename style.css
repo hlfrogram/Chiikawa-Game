@@ -14,7 +14,7 @@
   --line: #2b2623;
   --yellow: #ffd54f;
   --canvas-bg: rgba(255, 253, 249, 0.98);
-  --box-h: clamp(410px, calc(100vh - 180px), 540px);
+  --box-h: clamp(400px, calc(100vh - 180px), 540px);
 }
 
 body.theme-snow {
@@ -40,7 +40,7 @@ body {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  padding: 10px 16px;
+  padding: 10px 16px 64px;
   overflow-x: hidden;
 }
 
@@ -73,7 +73,7 @@ body.has-wallpaper .wallpaper-layer {
   height: 100%;
   background-position: center center;
   background-repeat: no-repeat;
-  background-size: auto 100%;
+  background-size: cover;
 }
 
 .snow-layer {
@@ -260,9 +260,9 @@ body.ui-hidden #ui-shell { opacity: 0; pointer-events: none; }
 .mini-btn { padding: 4px 10px; font-size: 11px; font-weight: 700; border: 1.5px solid var(--line); background: var(--card); border-radius: 7px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.layout { display: flex; flex-direction: row; align-items: flex-start; justify-content: center; gap: 18px; }
+.layout { display: flex; flex-direction: row; align-items: flex-start; justify-content: center; gap: 18px; max-width: 100%; }
 
-.game-container { display: flex; flex-direction: column; align-items: center; gap: 5px; width: calc(var(--box-h) * 360 / 540); }
+.game-container { display: flex; flex-direction: column; align-items: center; gap: 5px; width: calc(var(--box-h) * 360 / 540); max-width: 100%; }
 
 .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .title-bar { font-size: 15px; font-weight: 800; color: var(--ink); white-space: nowrap; flex-shrink: 0; }
@@ -405,3 +405,34 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   box-shadow: 0 3px 0 var(--line);
 }
 .quit-rect-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 760px) {
+  :root {
+    --box-h: clamp(340px, 62vh, 480px);
+  }
+
+  body {
+    align-items: flex-start;
+    padding: 8px 10px 72px;
+  }
+
+  .layout {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .side-column {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .dock-pair {
+    gap: 14px;
+  }
+
+  .circle-btn {
+    width: 66px;
+    height: 66px;
+  }
+}
