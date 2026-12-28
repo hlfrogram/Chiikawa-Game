@@ -1,4 +1,4 @@
-const { Engine, World, Bodies, Events, Runner, Vertices, Body } = Matter;
+const { Engine, World, Bodies, Events, Runner, Body } = Matter;
 
 const SUPABASE_URL = "https://atudorbvxkuwxyrdfrez.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ant794X3oOoH91YXrZm6Tg_THZqDo0J";
@@ -41,7 +41,6 @@ const SHOP_CATALOG = {
 };
 
 const loadedImages = {};
-const hullVerticesCache = {};
 
 function hasValidKey() {
   return Boolean(SUPABASE_PUBLISHABLE_KEY) && !SUPABASE_PUBLISHABLE_KEY.includes("여기에_본인_키");
@@ -63,7 +62,6 @@ function loadLevelImages() {
     img.crossOrigin = "anonymous";
     img.onload = () => {
       loadedImages[info.level] = img;
-      hullVerticesCache[info.level] = extractHullVertices(img, info.radius);
       renderEvolutionGuide();
       updateNextPreview();
     };
@@ -78,31 +76,6 @@ function loadLevelImages() {
     };
     img.src = url;
   });
-}
-
-function extractHullVertices(img, targetRadius) {
-  try {
-    const size = 96;
-    const off = document.createElement("canvas");
-    off.width = size; off.height = size;
-    const octx = off.getContext("2d");
-    octx.drawImage(img, 0, 0, size, size);
-    const data = octx.getImageData(0, 0, size, size).data;
-    const points = [];
-    for (let y = 0; y < size; y += 3) {
-      for (let x = 0; x < size; x += 3) {
-        if (data[(y * size + x) * 4 + 3] > 40) {
-          const scale = (targetRadius * 2) / size;
-          points.push({ x: (x - size / 2) * scale, y: (y - size / 2) * scale });
-        }
-      }
-    }
-    if (points.length < 6) return null;
-    const hull = Vertices.hull(points);
-    return hull && hull.length >= 3 ? hull : null;
-  } catch {
-    return null;
-  }
 }
 
 const CANVAS_W = 360;
@@ -205,6 +178,7 @@ let shopTab = "skin";
 let ownedOnlyFilter = false;
 let isDraggingDrop = false;
 let isDeleteMode = false;
+let isBusyAction = false;
 
 let userPrefs = {
   unlockedLevels: [1, 2, 3],
@@ -227,6 +201,9 @@ let canDrop = true;
 let isGameOver = false;
 let isPlaying = false;
 let isShaking = false;
+let shakeIntervalId = null;
+let shakeTimeoutId = null;
+let dropCooldownId = null;
 let safeUntil = 0;
 let overLineTimers = new Map();
 let toastTimer = null;
@@ -256,8 +233,8 @@ function applyThemeAndWallpaper() {
   snowLayerEl.classList.toggle("hidden", !theme.snow);
 }
 
-function prefsStorageKey() {
-  return `chiikawa_prefs_${currentUser ? currentUser.nickname : "guest"}`;
+function prefsStorageKey(nick = currentUser ? currentUser.nickname : "guest") {
+  return `chiikawa_prefs_${nick}`;
 }
 
 function loadUserPrefs() {
@@ -272,6 +249,15 @@ function loadUserPrefs() {
         equippedSkin: p.equippedSkin || "default",
         equippedTheme: p.equippedTheme || "cream",
         lv11BonusClaimed: Boolean(p.lv11BonusClaimed)
+      };
+    } else {
+      userPrefs = {
+        unlockedLevels: [1, 2, 3],
+        ownedSkins: ["default"],
+        ownedThemes: ["cream"],
+        equippedSkin: "default",
+        equippedTheme: "cream",
+        lv11BonusClaimed: false
       };
     }
   } catch {}
@@ -390,29 +376,53 @@ async function loadMails() {
 
   mailListEl.querySelectorAll("button[data-claim-id]").forEach((btn) => {
     btn.addEventListener("click", async () => {
+      if (btn.disabled || isBusyAction) return;
+      isBusyAction = true;
+      btn.disabled = true;
       const id = btn.dataset.claimId;
-      const reward = Number(btn.dataset.reward) || 0;
-      const { error: upErr } = await sbClient.from("chiikawa_mails").update({ claimed: true }).eq("id", id);
-      if (upErr) return;
-      currentUser.tokens += reward;
-      tokensEl.textContent = currentUser.tokens;
-      await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score);
-      showToast(`메일 수령! 토큰 +${reward}`);
-      loadMails();
-      loadLeaderboard();
+      const reward = Math.max(0, Number(btn.dataset.reward) || 0);
+      try {
+        const { error: upErr } = await sbClient.from("chiikawa_mails").update({ claimed: true }).eq("id", id);
+        if (upErr) throw upErr;
+        const prevTokens = currentUser.tokens;
+        currentUser.tokens += reward;
+        tokensEl.textContent = currentUser.tokens;
+        try {
+          await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score);
+        } catch (statErr) {
+          currentUser.tokens = prevTokens;
+          tokensEl.textContent = prevTokens;
+          await sbClient.from("chiikawa_mails").update({ claimed: false }).eq("id", id);
+          throw statErr;
+        }
+        showToast(`메일 수령! 토큰 +${reward}`);
+        await loadMails();
+        await loadLeaderboard();
+      } catch {
+        showToast("메일 수령 실패");
+        btn.disabled = false;
+      } finally {
+        isBusyAction = false;
+      }
     });
   });
 
   mailListEl.querySelectorAll("button[data-delete-id]").forEach((btn) => {
     btn.addEventListener("click", async () => {
+      if (isBusyAction) return;
+      isBusyAction = true;
       const id = btn.dataset.deleteId;
-      const { error: delErr } = await sbClient.from("chiikawa_mails").delete().eq("id", id);
-      if (delErr) {
-        showToast("메일 삭제 실패");
-        return;
+      try {
+        const { error: delErr } = await sbClient.from("chiikawa_mails").delete().eq("id", id);
+        if (delErr) {
+          showToast(`메일 삭제 실패: ${delErr.message}`);
+          return;
+        }
+        showToast("메일이 삭제되었습니다");
+        await loadMails();
+      } finally {
+        isBusyAction = false;
       }
-      showToast("메일이 삭제되었습니다");
-      loadMails();
     });
   });
 }
@@ -446,6 +456,10 @@ authForm.addEventListener("submit", async (e) => {
   authError.textContent = "";
   const nickname = authNickname.value.trim();
   const password = authPassword.value;
+  if (!nickname) {
+    authError.textContent = "닉네임을 입력하세요.";
+    return;
+  }
   if (authMode === "signup" && password !== authPasswordConfirm.value) {
     authError.textContent = "비밀번호 확인이 일치하지 않습니다.";
     return;
@@ -470,6 +484,7 @@ authForm.addEventListener("submit", async (e) => {
     syncAvatarUI();
     loadUserPrefs();
     loadLevelImages();
+    renderEvolutionGuide();
     loadMails();
     authModal.classList.add("hidden");
     loadLeaderboard();
@@ -480,10 +495,13 @@ authForm.addEventListener("submit", async (e) => {
 });
 
 logoutBtn.addEventListener("click", () => {
+  clearShakeTimers();
   localStorage.removeItem(SESSION_STORAGE_KEY);
   currentUser = null;
+  mailBadgeEl.textContent = "0";
   profileModal.classList.add("hidden");
   authModal.classList.remove("hidden");
+  showIdleScreen();
 });
 
 openProfileBtn.addEventListener("click", () => {
@@ -499,20 +517,36 @@ closeProfileBtn.addEventListener("click", () => profileModal.classList.add("hidd
 
 profileForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!currentUser) return;
+  if (!currentUser || isBusyAction) return;
+  const oldNick = currentUser.nickname;
   const newNick = profileNicknameInput.value.trim();
   const newAvatar = profileAvatarInput.value.trim();
+  if (!newNick) {
+    profileError.textContent = "닉네임을 입력하세요.";
+    return;
+  }
+  isBusyAction = true;
   try {
     const updated = await updateUserProfile(currentUser.id, newNick, newAvatar);
+    if (oldNick !== newNick) {
+      const oldPrefs = localStorage.getItem(prefsStorageKey(oldNick));
+      if (oldPrefs && !localStorage.getItem(prefsStorageKey(newNick))) {
+        localStorage.setItem(prefsStorageKey(newNick), oldPrefs);
+      }
+      await sbClient.from("chiikawa_mails").update({ to_nickname: newNick }).eq("to_nickname", oldNick);
+    }
     currentUser = { ...currentUser, ...updated };
     localStorage.setItem(SESSION_STORAGE_KEY, currentUser.nickname);
     currentUserLabel.textContent = currentUser.nickname;
     syncAvatarUI();
     profileModal.classList.add("hidden");
-    loadLeaderboard();
+    await loadMails();
+    await loadLeaderboard();
     showToast("프로필이 저장되었습니다");
   } catch (err) {
     profileError.textContent = err.message || "저장 실패";
+  } finally {
+    isBusyAction = false;
   }
 });
 
@@ -615,31 +649,57 @@ function renderShopItems() {
 
   shopItemsEl.querySelectorAll("button[data-id]").forEach((btn) => {
     btn.addEventListener("click", async () => {
+      if (isBusyAction) return;
       const id = btn.dataset.id;
       const item = SHOP_CATALOG[shopTab].find((x) => x.id === id);
       if (!item) return;
-      if (shopTab === "skin") {
-        if (!userPrefs.ownedSkins.includes(id)) {
-          if (!currentUser || currentUser.tokens < item.price) { showToast("토큰이 부족합니다"); return; }
-          currentUser.tokens -= item.price;
-          userPrefs.ownedSkins.push(id);
+
+      const prevTokens = currentUser ? currentUser.tokens : 0;
+      const prevPrefs = JSON.parse(JSON.stringify(userPrefs));
+      const isPurchase = shopTab === "skin" ? !userPrefs.ownedSkins.includes(id) : !userPrefs.ownedThemes.includes(id);
+
+      if (isPurchase) {
+        if (!currentUser || currentUser.tokens < item.price) {
+          showToast("토큰이 부족합니다");
+          return;
         }
+        currentUser.tokens -= item.price;
+        if (shopTab === "skin") userPrefs.ownedSkins.push(id);
+        else userPrefs.ownedThemes.push(id);
+      }
+
+      if (shopTab === "skin") {
         userPrefs.equippedSkin = id;
         loadLevelImages();
       } else {
-        if (!userPrefs.ownedThemes.includes(id)) {
-          if (!currentUser || currentUser.tokens < item.price) { showToast("토큰이 부족합니다"); return; }
-          currentUser.tokens -= item.price;
-          userPrefs.ownedThemes.push(id);
-        }
         userPrefs.equippedTheme = id;
         applyThemeAndWallpaper();
       }
-      saveUserPrefs();
+
       tokensEl.textContent = currentUser ? currentUser.tokens : 0;
       shopTokensEl.textContent = currentUser ? currentUser.tokens : 0;
-      if (currentUser) {
-        try { await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score); loadLeaderboard(); } catch {}
+
+      if (currentUser && isPurchase) {
+        isBusyAction = true;
+        try {
+          await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score);
+          saveUserPrefs();
+          await loadLeaderboard();
+        } catch {
+          currentUser.tokens = prevTokens;
+          userPrefs = prevPrefs;
+          tokensEl.textContent = prevTokens;
+          shopTokensEl.textContent = prevTokens;
+          applyThemeAndWallpaper();
+          loadLevelImages();
+          showToast("구매 저장 실패로 롤백되었습니다");
+          renderShopItems();
+          return;
+        } finally {
+          isBusyAction = false;
+        }
+      } else {
+        saveUserPrefs();
       }
       renderShopItems();
     });
@@ -685,13 +745,21 @@ function updateNextPreview() {
   nextLevelLabelEl.textContent = `Lv.${info.level}`;
 }
 
+function clearShakeTimers() {
+  if (shakeIntervalId) { clearInterval(shakeIntervalId); shakeIntervalId = null; }
+  if (shakeTimeoutId) { clearTimeout(shakeTimeoutId); shakeTimeoutId = null; }
+  if (dropCooldownId) { clearTimeout(dropCooldownId); dropCooldownId = null; }
+}
+
 function showIdleScreen() {
+  clearShakeTimers();
   if (runner) Runner.stop(runner);
   if (engine) World.clear(engine.world);
   isPlaying = false;
   isGameOver = false;
   isShaking = false;
   isDeleteMode = false;
+  isDraggingDrop = false;
   canvasWrapper.classList.remove("shaking", "delete-mode");
   deadlineAlertEl.classList.add("hidden");
   gameOverOverlay.classList.add("hidden");
@@ -701,6 +769,7 @@ function showIdleScreen() {
 }
 
 function initGame() {
+  clearShakeTimers();
   if (runner) Runner.stop(runner);
   if (engine) World.clear(engine.world);
 
@@ -731,6 +800,7 @@ function initGame() {
   isPlaying = true;
   isShaking = false;
   isDeleteMode = false;
+  isDraggingDrop = false;
   safeUntil = 0;
   canvasWrapper.classList.remove("shaking", "delete-mode");
   overLineTimers.clear();
@@ -789,12 +859,7 @@ function initGame() {
 function createCharacterBody(x, y, level) {
   const info = LEVELS[level - 1];
   const opts = { restitution: 0.42, friction: 0.35, density: 0.002 + level * 0.0005 };
-  let body = null;
-  const hull = hullVerticesCache[level];
-  if (hull) {
-    try { body = Bodies.fromVertices(x, y, [hull], opts, true); } catch { body = null; }
-  }
-  if (!body) body = Bodies.circle(x, y, info.radius, opts);
+  const body = Bodies.circle(x, y, info.radius, opts);
   body.level = level;
   body.isMerging = false;
   body.createdAt = Date.now();
@@ -811,12 +876,12 @@ function dropCharacter() {
   currentLevel = nextLevel;
   nextLevel = getSpawnLevel();
   updateNextPreview();
-  setTimeout(() => { canDrop = true; }, 420);
+  dropCooldownId = setTimeout(() => { canDrop = true; }, 420);
 }
 
 function updateActionButtons() {
-  const hasShake = currentUser && currentUser.tokens >= SHAKE_COST;
-  const hasDel = currentUser && currentUser.tokens >= DELETE_ONE_COST;
+  const hasShake = Boolean(currentUser && currentUser.tokens >= SHAKE_COST);
+  const hasDel = Boolean(currentUser && currentUser.tokens >= DELETE_ONE_COST);
   shakeBtn.disabled = !isPlaying || isGameOver || isShaking || isDeleteMode || !hasShake;
   deleteOneBtn.disabled = !isPlaying || isGameOver || isShaking || (!isDeleteMode && !hasDel);
   quitRunBtn.disabled = !isPlaying || isGameOver;
@@ -826,7 +891,9 @@ function updateActionButtons() {
 }
 
 shakeBtn.addEventListener("click", async () => {
-  if (shakeBtn.disabled || !currentUser) return;
+  if (shakeBtn.disabled || !currentUser || isBusyAction) return;
+  isBusyAction = true;
+  const prevTokens = currentUser.tokens;
   currentUser.tokens -= SHAKE_COST;
   tokensEl.textContent = currentUser.tokens;
   isShaking = true;
@@ -837,10 +904,17 @@ shakeBtn.addEventListener("click", async () => {
   updateActionButtons();
   showToast("3초 흔들기 + 안정화 무적!");
 
-  try { await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score); } catch {}
+  try {
+    await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score);
+  } catch {
+    currentUser.tokens = prevTokens;
+    tokensEl.textContent = prevTokens;
+  } finally {
+    isBusyAction = false;
+  }
 
-  const interval = setInterval(() => {
-    if (!world || !isShaking) { clearInterval(interval); return; }
+  shakeIntervalId = setInterval(() => {
+    if (!world || !isShaking) { clearShakeTimers(); return; }
     world.bodies.forEach((b) => {
       if (!b.level) return;
       Body.setVelocity(b, {
@@ -850,8 +924,8 @@ shakeBtn.addEventListener("click", async () => {
     });
   }, 150);
 
-  setTimeout(() => {
-    clearInterval(interval);
+  shakeTimeoutId = setTimeout(() => {
+    clearShakeTimers();
     isShaking = false;
     canvasWrapper.classList.remove("shaking");
     overLineTimers.clear();
@@ -880,6 +954,9 @@ async function triggerGameOver() {
   isPlaying = false;
   isShaking = false;
   isDeleteMode = false;
+  isDraggingDrop = false;
+  clearShakeTimers();
+  if (runner) Runner.stop(runner);
   canvasWrapper.classList.remove("shaking", "delete-mode");
   deadlineAlertEl.classList.add("hidden");
   updateShopAvailability();
@@ -891,22 +968,29 @@ async function triggerGameOver() {
   earnedTokensEl.textContent = `토큰 +${totalEarned}`;
 
   if (currentUser) {
+    const prevTokens = currentUser.tokens;
+    const prevBest = currentUser.best_score;
     currentUser.tokens += totalEarned;
     const isExcluded = currentUser.nickname === EXCLUDED_LEADERBOARD_NICKNAME;
     currentUser.best_score = isExcluded ? currentUser.best_score : Math.max(currentUser.best_score, score);
     tokensEl.textContent = currentUser.tokens;
     try {
       await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score);
-      if (!isExcluded) loadLeaderboard();
-    } catch {}
+      if (!isExcluded) await loadLeaderboard();
+    } catch {
+      currentUser.tokens = prevTokens;
+      currentUser.best_score = prevBest;
+      tokensEl.textContent = prevTokens;
+    }
   }
   gameOverOverlay.classList.remove("hidden");
 }
 
 function getPointerPos(e) {
   const rect = canvas.getBoundingClientRect();
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const touch = e.touches && e.touches[0];
+  const clientX = touch ? touch.clientX : e.clientX;
+  const clientY = touch ? touch.clientY : e.clientY;
   return {
     x: (clientX - rect.left) * (CANVAS_W / rect.width),
     y: (clientY - rect.top) * (CANVAS_H / rect.height)
@@ -917,21 +1001,34 @@ canvas.addEventListener("pointerdown", async (e) => {
   if (!isPlaying || isGameOver || isShaking) return;
   const pos = getPointerPos(e);
 
-  if (isDeleteMode && world && currentUser) {
+  if (isDeleteMode && world && currentUser && !isBusyAction) {
     const target = world.bodies.find((b) => {
       if (!b.level) return false;
       const r = LEVELS[b.level - 1].radius * 1.15;
       return Math.hypot(b.position.x - pos.x, b.position.y - pos.y) <= r;
     });
-    if (target) {
-      World.remove(world, target);
-      overLineTimers.delete(target.id);
-      currentUser.tokens -= DELETE_ONE_COST;
-      tokensEl.textContent = currentUser.tokens;
-      isDeleteMode = false;
-      updateActionButtons();
+    if (!target) {
+      showToast("캐릭터를 직접 탭하세요");
+      return;
+    }
+    isBusyAction = true;
+    const prevTokens = currentUser.tokens;
+    World.remove(world, target);
+    overLineTimers.delete(target.id);
+    currentUser.tokens -= DELETE_ONE_COST;
+    tokensEl.textContent = currentUser.tokens;
+    isDeleteMode = false;
+    updateActionButtons();
+    try {
+      await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score);
+      await loadLeaderboard();
       showToast("하나 삭제 완료");
-      try { await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score); loadLeaderboard(); } catch {}
+    } catch {
+      currentUser.tokens = prevTokens;
+      tokensEl.textContent = prevTokens;
+      showToast("삭제 기록 저장 실패");
+    } finally {
+      isBusyAction = false;
     }
     return;
   }
