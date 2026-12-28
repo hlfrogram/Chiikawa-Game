@@ -93,6 +93,7 @@
         <p id="profile-error" class="error-text"></p>
         <button class="primary-btn" type="submit">저장</button>
       </form>
+      <button id="logout-btn" class="danger-outline-btn" type="button">로그아웃</button>
     </div>
   </div>
 
@@ -149,12 +150,11 @@
       <div class="top-bar">
         <span class="title-bar">Chiikawa Game</span>
         <div class="user-bar">
-          <button id="open-profile-btn" class="profile-chip" type="button">
+          <button id="open-profile-btn" class="profile-chip" type="button" title="프로필 및 로그아웃">
             <span id="header-avatar" class="avatar-xs default-avatar"></span>
             <span id="current-user-label" class="user-pill">-</span>
           </button>
           <button id="open-mail-btn" class="mini-btn" type="button">메일 <span id="mail-badge">0</span></button>
-          <button id="logout-btn" class="mini-btn" type="button">로그아웃</button>
         </div>
       </div>
 
@@ -190,7 +190,6 @@
       <div class="canvas-wrapper">
         <canvas id="game-canvas" width="360" height="540"></canvas>
 
-        <!-- 배경을 가리지 않는 심플 시작하기 오버레이 -->
         <div id="idle-overlay" class="idle-btn-wrap">
           <button id="start-btn" class="primary-btn yellow-action start-only-btn" type="button">시작하기</button>
         </div>
