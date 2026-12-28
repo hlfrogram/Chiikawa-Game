@@ -190,13 +190,9 @@
       <div class="canvas-wrapper">
         <canvas id="game-canvas" width="360" height="540"></canvas>
 
-        <div id="idle-overlay" class="overlay-card-wrap">
-          <div class="go-card">
-            <span class="go-badge">READY</span>
-            <h2>Chiikawa Game</h2>
-            <p class="muted-note">상점 이용 후 시작하기를 눌러주세요.</p>
-            <button id="start-btn" class="primary-btn yellow-action" type="button">시작하기</button>
-          </div>
+        <!-- 배경을 가리지 않는 심플 시작하기 오버레이 -->
+        <div id="idle-overlay" class="idle-btn-wrap">
+          <button id="start-btn" class="primary-btn yellow-action start-only-btn" type="button">시작하기</button>
         </div>
 
         <div id="game-over-overlay" class="hidden overlay-card-wrap">
