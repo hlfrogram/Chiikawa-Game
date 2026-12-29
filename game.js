@@ -10,17 +10,17 @@ const WALLPAPER_BASE_URL = `${SUPABASE_URL}/storage/v1/object/public/chiikawa-wa
 const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 const LEVELS = [
-  { level: 1,  radius: 16, score: 1,  file: "Chii_Lv1.png" },
-  { level: 2,  radius: 22, score: 2,  file: "Chii_Lv2.png" },
-  { level: 3,  radius: 29, score: 3,  file: "Chii_Lv3.png" },
-  { level: 4,  radius: 35, score: 5,  file: "Chii_Lv4.png" },
-  { level: 5,  radius: 42, score: 8,  file: "Chii_Lv5.png" },
-  { level: 6,  radius: 49, score: 11, file: "Chii_Lv6.png" },
-  { level: 7,  radius: 56, score: 15, file: "Chii_Lv7.png" },
-  { level: 8,  radius: 65, score: 20, file: "Chii_Lv8.png" },
-  { level: 9,  radius: 75, score: 26, file: "Chii_Lv9.png" },
-  { level: 10, radius: 86, score: 33, file: "Chii_Lv10.png" },
-  { level: 11, radius: 98, score: 42, file: "Chii_Lv11.png" }
+  { level: 1,  radius: 16, score: 1 },
+  { level: 2,  radius: 22, score: 2 },
+  { level: 3,  radius: 29, score: 3 },
+  { level: 4,  radius: 35, score: 5 },
+  { level: 5,  radius: 42, score: 8 },
+  { level: 6,  radius: 49, score: 11 },
+  { level: 7,  radius: 56, score: 15 },
+  { level: 8,  radius: 65, score: 20 },
+  { level: 9,  radius: 75, score: 26 },
+  { level: 10, radius: 86, score: 33 },
+  { level: 11, radius: 98, score: 42 }
 ];
 
 const SHOP_CATALOG = {
@@ -38,92 +38,28 @@ const SHOP_CATALOG = {
     {
       id: "color_chii",
       name: "컬러 치이카와",
-      desc: "Chii_2 컬러 스프라이트 (가로 9배 + 살짝 확장)",
+      desc: "Chii_2 컬러 스프라이트",
       price: 30,
       prefix: "Chii_2_Lv",
-      widthScale: 9.72,
+      widthScale: 1.08,
       heightScale: 1.0,
       preview: `${FACE_BASE_URL}Chii_2_Lv1.png`
     }
   ],
   theme: [
-    { id: "cream",    name: "크림 기본",      desc: "이전 파스텔 크림 톤",       price: 0,   wallpaper: "", bodyClass: "", snow: false },
-    { id: "snow_bg",  name: "스노우 눈사람",    desc: "하늘색 설원 + 눈 내림",       price: 20,  wallpaper: "", bodyClass: "theme-snow", snow: true },
-    { id: "chii",     name: "Chii 배경",      desc: "Chii.jpg 월페이퍼",           price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Chii.jpg`, bodyClass: "theme-snow", snow: false },
-    { id: "hachi",    name: "Hachi 배경",     desc: "Hachi.jpg 월페이퍼",          price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Hachi.jpg`, bodyClass: "theme-mint", snow: false },
-    { id: "usa",      name: "Usa 배경",       desc: "Usa.jpg 월페이퍼",            price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Usa.jpg`, bodyClass: "theme-snow", snow: false },
-    { id: "rakko",    name: "Rakko 배경",     desc: "Rakko.jpg 월페이퍼",          price: 70,  wallpaper: `${WALLPAPER_BASE_URL}Rakko.jpg`, bodyClass: "theme-lavender", snow: false },
-    { id: "milky",    name: "Milky Way 배경", desc: "Milky_Way.jpg 프리미엄",      price: 150, wallpaper: `${WALLPAPER_BASE_URL}Milky_Way.jpg`, bodyClass: "theme-snow", snow: false }
+    { id: "cream",   name: "크림 기본",      desc: "이전 파스텔 크림 톤",    price: 0,   wallpaper: "",                                   bodyClass: "",               snow: false },
+    { id: "snow_bg", name: "스노우 눈사람",  desc: "하늘색 설원 + 눈 내림",  price: 20,  wallpaper: "",                                   bodyClass: "theme-snow",     snow: true  },
+    { id: "chii",    name: "Chii 배경",      desc: "Chii.jpg 월페이퍼",      price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Chii.jpg`,      bodyClass: "theme-snow",     snow: false },
+    { id: "hachi",   name: "Hachi 배경",     desc: "Hachi.jpg 월페이퍼",     price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Hachi.jpg`,     bodyClass: "theme-mint",     snow: false },
+    { id: "usa",     name: "Usa 배경",       desc: "Usa.jpg 월페이퍼",       price: 50,  wallpaper: `${WALLPAPER_BASE_URL}Usa.jpg`,       bodyClass: "theme-snow",     snow: false },
+    { id: "rakko",   name: "Rakko 배경",     desc: "Rakko.jpg 월페이퍼",     price: 70,  wallpaper: `${WALLPAPER_BASE_URL}Rakko.jpg`,     bodyClass: "theme-lavender", snow: false },
+    { id: "milky",   name: "Milky Way 배경", desc: "Milky_Way.jpg 프리미엄", price: 150, wallpaper: `${WALLPAPER_BASE_URL}Milky_Way.jpg`, bodyClass: "theme-snow",     snow: false }
   ]
 };
 
 const VALID_SKIN_IDS = new Set(SHOP_CATALOG.skin.map((s) => s.id));
 const loadedImages = {};
 const hullVerticesCache = {};
-
-function hasValidKey() {
-  return Boolean(SUPABASE_PUBLISHABLE_KEY) && !SUPABASE_PUBLISHABLE_KEY.includes("여기에_본인_키");
-}
-
-function getSkinConfig() {
-  return SHOP_CATALOG.skin.find((s) => s.id === userPrefs.equippedSkin) || SHOP_CATALOG.skin[0];
-}
-
-function getThemeConfig() {
-  return SHOP_CATALOG.theme.find((t) => t.id === userPrefs.equippedTheme) || SHOP_CATALOG.theme[0];
-}
-
-function loadLevelImages() {
-  const skin = getSkinConfig();
-  LEVELS.forEach((info) => {
-    const url = `${FACE_BASE_URL}${skin.prefix}${info.level}.png`;
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      loadedImages[info.level] = img;
-      hullVerticesCache[info.level] = extractHullVertices(img, info.radius);
-      renderEvolutionGuide();
-      updateNextPreview();
-    };
-    img.onerror = () => {
-      const fallback = new Image();
-      fallback.onload = () => {
-        loadedImages[info.level] = fallback;
-        hullVerticesCache[info.level] = extractHullVertices(fallback, info.radius);
-        renderEvolutionGuide();
-        updateNextPreview();
-      };
-      fallback.src = url;
-    };
-    img.src = url;
-  });
-}
-
-function extractHullVertices(img, targetRadius) {
-  try {
-    const size = 96;
-    const off = document.createElement("canvas");
-    off.width = size;
-    off.height = size;
-    const octx = off.getContext("2d");
-    octx.drawImage(img, 0, 0, size, size);
-    const data = octx.getImageData(0, 0, size, size).data;
-    const points = [];
-    for (let y = 0; y < size; y += 3) {
-      for (let x = 0; x < size; x += 3) {
-        if (data[(y * size + x) * 4 + 3] > 40) {
-          const scale = (targetRadius * 2) / size;
-          points.push({ x: (x - size / 2) * scale, y: (y - size / 2) * scale });
-        }
-      }
-    }
-    if (points.length < 6) return null;
-    const hull = Vertices.hull(points);
-    return hull && hull.length >= 3 ? hull : null;
-  } catch {
-    return null;
-  }
-}
 
 const CANVAS_W = 360;
 const CANVAS_H = 540;
@@ -255,6 +191,80 @@ let safeUntil = 0;
 let overLineTimers = new Map();
 let toastTimer = null;
 
+function hasValidKey() {
+  return Boolean(SUPABASE_PUBLISHABLE_KEY) && !SUPABASE_PUBLISHABLE_KEY.includes("여기에_본인_키");
+}
+
+function getSkinConfig() {
+  return SHOP_CATALOG.skin.find((s) => s.id === userPrefs.equippedSkin) || SHOP_CATALOG.skin[0];
+}
+
+function getThemeConfig() {
+  return SHOP_CATALOG.theme.find((t) => t.id === userPrefs.equippedTheme) || SHOP_CATALOG.theme[0];
+}
+
+function getScaledRadii(info) {
+  const skin = getSkinConfig();
+  return {
+    rx: info.radius * (skin.widthScale || 1),
+    ry: info.radius * (skin.heightScale || 1)
+  };
+}
+
+function extractHullVertices(img, targetRadius, widthScale = 1, heightScale = 1) {
+  try {
+    const size = 96;
+    const off = document.createElement("canvas");
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext("2d");
+    octx.drawImage(img, 0, 0, size, size);
+    const data = octx.getImageData(0, 0, size, size).data;
+    const scaleX = (targetRadius * 2 * widthScale) / size;
+    const scaleY = (targetRadius * 2 * heightScale) / size;
+    const points = [];
+    for (let y = 0; y < size; y += 3) {
+      for (let x = 0; x < size; x += 3) {
+        if (data[(y * size + x) * 4 + 3] > 40) {
+          points.push({ x: (x - size / 2) * scaleX, y: (y - size / 2) * scaleY });
+        }
+      }
+    }
+    if (points.length < 6) return null;
+    const hull = Vertices.hull(points);
+    return hull && hull.length >= 3 ? hull : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadLevelImages() {
+  const skin = getSkinConfig();
+  LEVELS.forEach((info) => {
+    const url = `${FACE_BASE_URL}${skin.prefix}${info.level}.png`;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const handleLoaded = (imageObj) => {
+      loadedImages[info.level] = imageObj;
+      hullVerticesCache[info.level] = extractHullVertices(
+        imageObj,
+        info.radius,
+        skin.widthScale || 1,
+        skin.heightScale || 1
+      );
+      renderEvolutionGuide();
+      updateNextPreview();
+    };
+    img.onload = () => handleLoaded(img);
+    img.onerror = () => {
+      const fallback = new Image();
+      fallback.onload = () => handleLoaded(fallback);
+      fallback.src = url;
+    };
+    img.src = url;
+  });
+}
+
 function initSnowParticles() {
   snowLayerEl.querySelectorAll(".snowflake").forEach((n) => n.remove());
   for (let i = 0; i < 65; i++) {
@@ -290,12 +300,11 @@ function loadUserPrefs() {
     if (raw) {
       const p = JSON.parse(raw);
       const filteredSkins = (p.ownedSkins || []).filter((id) => VALID_SKIN_IDS.has(id));
-      const equippedSkin = VALID_SKIN_IDS.has(p.equippedSkin) ? p.equippedSkin : "default";
       userPrefs = {
         unlockedLevels: Array.from(new Set([1, 2, 3, ...(p.unlockedLevels || [])])),
         ownedSkins: Array.from(new Set(["default", ...filteredSkins])),
         ownedThemes: Array.from(new Set(["cream", ...(p.ownedThemes || [])])),
-        equippedSkin,
+        equippedSkin: VALID_SKIN_IDS.has(p.equippedSkin) ? p.equippedSkin : "default",
         equippedTheme: p.equippedTheme || "cream",
         lv11BonusClaimed: Boolean(p.lv11BonusClaimed)
       };
@@ -827,11 +836,12 @@ function initGame() {
   runner = Runner.create();
 
   const t = 40;
-  const ground = Bodies.rectangle(CANVAS_W / 2, CANVAS_H + t / 2, CANVAS_W + t * 2, t, { isStatic: true, friction: 0.5 });
-  const ceiling = Bodies.rectangle(CANVAS_W / 2, -t / 2, CANVAS_W + t * 2, t, { isStatic: true, restitution: 0.2 });
-  const leftWall = Bodies.rectangle(-t / 2, CANVAS_H / 2, t, CANVAS_H * 2, { isStatic: true, friction: 0.2 });
-  const rightWall = Bodies.rectangle(CANVAS_W + t / 2, CANVAS_H / 2, t, CANVAS_H * 2, { isStatic: true, friction: 0.2 });
-  World.add(world, [ground, ceiling, leftWall, rightWall]);
+  World.add(world, [
+    Bodies.rectangle(CANVAS_W / 2, CANVAS_H + t / 2, CANVAS_W + t * 2, t, { isStatic: true, friction: 0.5 }),
+    Bodies.rectangle(CANVAS_W / 2, -t / 2, CANVAS_W + t * 2, t, { isStatic: true, restitution: 0.2 }),
+    Bodies.rectangle(-t / 2, CANVAS_H / 2, t, CANVAS_H * 2, { isStatic: true, friction: 0.2 }),
+    Bodies.rectangle(CANVAS_W + t / 2, CANVAS_H / 2, t, CANVAS_H * 2, { isStatic: true, friction: 0.2 })
+  ]);
 
   score = 0;
   bonusTokensThisRun = 0;
@@ -861,8 +871,7 @@ function initGame() {
 
   Events.on(engine, "collisionStart", (event) => {
     if (isGameOver) return;
-    event.pairs.forEach((pair) => {
-      const { bodyA, bodyB } = pair;
+    event.pairs.forEach(({ bodyA, bodyB }) => {
       if (bodyA.level && bodyB.level && bodyA.level === bodyB.level) {
         if (bodyA.isMerging || bodyB.isMerging) return;
         const level = bodyA.level;
@@ -907,25 +916,30 @@ function initGame() {
 
 function createCharacterBody(x, y, level) {
   const info = LEVELS[level - 1];
+  const { rx, ry } = getScaledRadii(info);
   const opts = { restitution: 0.42, friction: 0.35, density: 0.002 + level * 0.0005 };
   let body = null;
   const hull = hullVerticesCache[level];
   if (hull) {
     try { body = Bodies.fromVertices(x, y, [hull], opts, true); } catch { body = null; }
   }
-  if (!body) body = Bodies.circle(x, y, info.radius, opts);
+  if (!body) body = Bodies.circle(x, y, Math.max(rx, ry), opts);
   body.level = level;
   body.isMerging = false;
   body.createdAt = Date.now();
   return body;
 }
 
+function clampDropX(x, level) {
+  const info = LEVELS[level - 1];
+  const { rx } = getScaledRadii(info);
+  return Math.max(rx + 2, Math.min(CANVAS_W - rx - 2, x));
+}
+
 function dropCharacter() {
   if (!canDrop || !isPlaying || isGameOver || isShaking || isDeleteMode) return;
   canDrop = false;
-  const info = LEVELS[currentLevel - 1];
-  const clampedX = Math.max(info.radius + 2, Math.min(CANVAS_W - info.radius - 2, dropX));
-  World.add(world, createCharacterBody(clampedX, DROP_Y, currentLevel));
+  World.add(world, createCharacterBody(clampDropX(dropX, currentLevel), DROP_Y, currentLevel));
   dropCount += 1;
   currentLevel = nextLevel;
   nextLevel = getSpawnLevel();
@@ -1016,8 +1030,7 @@ async function triggerGameOver() {
   updateShopAvailability();
   updateActionButtons();
 
-  const scoreTokens = Math.floor(score / 300);
-  const totalEarned = scoreTokens + bonusTokensThisRun;
+  const totalEarned = Math.floor(score / 300) + bonusTokensThisRun;
   finalScoreEl.textContent = score;
   earnedTokensEl.textContent = `토큰 +${totalEarned}`;
 
@@ -1058,8 +1071,8 @@ canvas.addEventListener("pointerdown", async (e) => {
   if (isDeleteMode && world && currentUser && !isBusyAction) {
     const target = world.bodies.find((b) => {
       if (!b.level) return false;
-      const r = LEVELS[b.level - 1].radius * 1.15;
-      return Math.hypot(b.position.x - pos.x, b.position.y - pos.y) <= r;
+      const { rx, ry } = getScaledRadii(LEVELS[b.level - 1]);
+      return Math.hypot((b.position.x - pos.x) / (rx * 1.15), (b.position.y - pos.y) / (ry * 1.15)) <= 1;
     });
     if (!target) {
       showToast("캐릭터를 직접 탭하세요");
@@ -1088,14 +1101,12 @@ canvas.addEventListener("pointerdown", async (e) => {
   }
 
   isDraggingDrop = true;
-  const info = LEVELS[currentLevel - 1];
-  dropX = Math.max(info.radius + 2, Math.min(CANVAS_W - info.radius - 2, pos.x));
+  dropX = clampDropX(pos.x, currentLevel);
 });
 
 window.addEventListener("pointermove", (e) => {
   if (!isDraggingDrop || !isPlaying || isGameOver || isShaking || isDeleteMode) return;
-  const info = LEVELS[currentLevel - 1];
-  dropX = Math.max(info.radius + 2, Math.min(CANVAS_W - info.radius - 2, getPointerPos(e).x));
+  dropX = clampDropX(getPointerPos(e).x, currentLevel);
 });
 
 window.addEventListener("pointerup", () => {
@@ -1145,10 +1156,11 @@ function render() {
     const body = bodies[i];
     if (!body.level) continue;
     const info = LEVELS[body.level - 1];
+    const { ry } = getScaledRadii(info);
     drawCharacter(body.position.x, body.position.y, body.angle, info);
 
     if (isPlaying && !isGameOver && !isProtected && now - body.createdAt > 800) {
-      if (body.position.y - info.radius < DEADLINE_Y) {
+      if (body.position.y - ry < DEADLINE_Y) {
         if (!overLineTimers.has(body.id)) overLineTimers.set(body.id, now);
         const elapsed = now - overLineTimers.get(body.id);
         remainings.push(Math.max(0, (DEADLINE_MS - elapsed) / 1000));
@@ -1175,10 +1187,9 @@ function drawCharacter(x, y, angle, info) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  const skin = getSkinConfig();
-  const baseSize = info.radius * 2.15;
-  const drawW = baseSize * (skin.widthScale || 1);
-  const drawH = baseSize * (skin.heightScale || 1);
+  const { rx, ry } = getScaledRadii(info);
+  const drawW = rx * 2.15;
+  const drawH = ry * 2.15;
   const img = loadedImages[info.level];
   if (img) {
     ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
