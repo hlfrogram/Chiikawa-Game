@@ -25,9 +25,8 @@ const LEVELS = [
 
 const SHOP_CATALOG = {
   skin: [
-    { id: "default", name: "기본 치이카와", desc: "기본 얼굴 스킨", price: 0, prefix: "Chii_Lv", preview: `${FACE_BASE_URL}Chii_Lv1.png` },
-    { id: "pastel",  name: "파스텔 에디션",  desc: "부드러운 톤",    price: 30, prefix: "Chii_Lv", filter: "brightness(1.06) saturate(0.85)", preview: `${FACE_BASE_URL}Chii_Lv3.png` },
-    { id: "retro",   name: "레트로 잉크",    desc: "고대비 톤",      price: 60, prefix: "Chii_Lv", filter: "contrast(1.22) sepia(0.18)", preview: `${FACE_BASE_URL}Chii_Lv5.png` }
+    { id: "default",    name: "기본 치이카와", desc: "기본 얼굴 스킨",          price: 0,  prefix: "Chii_Lv",   preview: `${FACE_BASE_URL}Chii_Lv1.png` },
+    { id: "color_chii", name: "컬러 치이카와", desc: "Chii_2 컬러 스프라이트",  price: 30, prefix: "Chii_2_Lv", preview: `${FACE_BASE_URL}Chii_2_Lv1.png` }
   ],
   theme: [
     { id: "cream",    name: "크림 기본",      desc: "이전 파스텔 크림 톤",       price: 0,   wallpaper: "", bodyClass: "", snow: false },
@@ -40,6 +39,7 @@ const SHOP_CATALOG = {
   ]
 };
 
+const VALID_SKIN_IDS = new Set(SHOP_CATALOG.skin.map((s) => s.id));
 const loadedImages = {};
 const hullVerticesCache = {};
 
@@ -271,11 +271,13 @@ function loadUserPrefs() {
     const raw = localStorage.getItem(prefsStorageKey());
     if (raw) {
       const p = JSON.parse(raw);
+      const filteredSkins = (p.ownedSkins || []).filter((id) => VALID_SKIN_IDS.has(id));
+      const equippedSkin = VALID_SKIN_IDS.has(p.equippedSkin) ? p.equippedSkin : "default";
       userPrefs = {
         unlockedLevels: Array.from(new Set([1, 2, 3, ...(p.unlockedLevels || [])])),
-        ownedSkins: Array.from(new Set(["default", ...(p.ownedSkins || [])])),
+        ownedSkins: Array.from(new Set(["default", ...filteredSkins])),
         ownedThemes: Array.from(new Set(["cream", ...(p.ownedThemes || [])])),
-        equippedSkin: p.equippedSkin || "default",
+        equippedSkin,
         equippedTheme: p.equippedTheme || "cream",
         lv11BonusClaimed: Boolean(p.lv11BonusClaimed)
       };
@@ -1155,8 +1157,6 @@ function drawCharacter(x, y, angle, info) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  const skin = getSkinConfig();
-  if (skin.filter) ctx.filter = skin.filter;
   const img = loadedImages[info.level];
   const drawSize = info.radius * 2.15;
   if (img) {
