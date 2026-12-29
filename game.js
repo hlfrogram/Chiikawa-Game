@@ -25,8 +25,26 @@ const LEVELS = [
 
 const SHOP_CATALOG = {
   skin: [
-    { id: "default",    name: "기본 치이카와", desc: "기본 얼굴 스킨",          price: 0,  prefix: "Chii_Lv",   preview: `${FACE_BASE_URL}Chii_Lv1.png` },
-    { id: "color_chii", name: "컬러 치이카와", desc: "Chii_2 컬러 스프라이트",  price: 30, prefix: "Chii_2_Lv", preview: `${FACE_BASE_URL}Chii_2_Lv1.png` }
+    {
+      id: "default",
+      name: "기본 치이카와",
+      desc: "기본 얼굴 스킨",
+      price: 0,
+      prefix: "Chii_Lv",
+      widthScale: 1.08,
+      heightScale: 1.0,
+      preview: `${FACE_BASE_URL}Chii_Lv1.png`
+    },
+    {
+      id: "color_chii",
+      name: "컬러 치이카와",
+      desc: "Chii_2 컬러 스프라이트 (가로 9배 + 살짝 확장)",
+      price: 30,
+      prefix: "Chii_2_Lv",
+      widthScale: 9.72,
+      heightScale: 1.0,
+      preview: `${FACE_BASE_URL}Chii_2_Lv1.png`
+    }
   ],
   theme: [
     { id: "cream",    name: "크림 기본",      desc: "이전 파스텔 크림 톤",       price: 0,   wallpaper: "", bodyClass: "", snow: false },
@@ -1157,13 +1175,16 @@ function drawCharacter(x, y, angle, info) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
+  const skin = getSkinConfig();
+  const baseSize = info.radius * 2.15;
+  const drawW = baseSize * (skin.widthScale || 1);
+  const drawH = baseSize * (skin.heightScale || 1);
   const img = loadedImages[info.level];
-  const drawSize = info.radius * 2.15;
   if (img) {
-    ctx.drawImage(img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
   } else {
     ctx.beginPath();
-    ctx.arc(0, 0, info.radius, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, drawW / 2, drawH / 2, 0, 0, Math.PI * 2);
     ctx.fillStyle = "#fcfaf7";
     ctx.fill();
     ctx.strokeStyle = "#333333";
