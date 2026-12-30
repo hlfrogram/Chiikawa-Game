@@ -80,24 +80,35 @@
         <div class="settings-row">
           <button class="mini-btn wallpaper-fit-btn" data-fit="cover" type="button">꽉 채우기</button>
           <button class="mini-btn wallpaper-fit-btn" data-fit="contain" type="button">원본 비율</button>
-          <button class="mini-btn wallpaper-fit-btn" data-fit="height" type="button">세로 맞춤</button>
         </div>
       </div>
 
       <div class="settings-block">
         <details class="notes-accordion">
-          <summary class="notes-summary">업데이트 노트 (Beta V 1.1)</summary>
+          <summary class="notes-summary">업데이트 노트</summary>
           <div class="notes-box">
-            <p><strong>Beta V 1.1</strong></p>
-            <p>- 접속 중 표기를 인원 수(접속 중: N명)만 표시</p>
-            <p>- 초기화 시 게임 자동 종료, 토큰 0 초기화 및 물리 버그 방지</p>
-            <p>- 스코어 + 표시를 최상단으로 올리고 가독성 개선</p>
-            <p>- 두 번째 스킨 투명 여백 기준 크기 및 물리 판정 정규화</p>
-            <p>- 개발자 콘솔에서 접속 중인 유저 옆 초록 원 표시</p>
-            <p>- 흔들기 / 하나 삭제 버튼을 세로형 사각 버튼으로 변경</p>
-            <p>- 업데이트 노트 접기 / 펼치기 기능 추가</p>
-            <p>- 스킨별 STAGE ORDER 해금 기록 분리</p>
-            <p>- 미수령 메일 빨간 점 표시 및 추가 도착 시 회전 효과 추가</p>
+            <details class="version-details" open>
+              <summary class="version-summary">Beta V 1.1</summary>
+              <ul class="version-list">
+                <li>접속 중 표기를 인원 수(접속 중: N명)만 표시</li>
+                <li>초기화 시 게임 자동 종료, 토큰 0 초기화 및 물리 버그 방지</li>
+                <li>스코어 + 표시를 최상단으로 올리고 가독성 개선</li>
+                <li>스킨별 STAGE ORDER 해금 기록 분리</li>
+                <li>미수령 메일 빨간 점 표시 및 추가 도착 시 회전 효과 추가</li>
+                <li>흔들기 / 하나 삭제 버튼 형태 원복 및 업데이트 노트 버전별 접기/펼치기 지원</li>
+                <li>배경 크기 조정에서 세로 맞춤 제거 및 Chii_2 크기/판정 정규화 보완</li>
+              </ul>
+            </details>
+
+            <details class="version-details">
+              <summary class="version-summary">Beta V 1.0</summary>
+              <ul class="version-list">
+                <li>치이카와 병합 게임 기본 물리/점수/토큰 시스템 구축</li>
+                <li>상점 스킨(기본/컬러) 및 테마(크림/스노우/월페이퍼) 적용</li>
+                <li>메일함 보상 수령·삭제 및 개발자 콘솔 연동</li>
+                <li>SCORE / TOKEN 리더보드 및 프로필 편집 지원</li>
+              </ul>
+            </details>
           </div>
         </details>
       </div>
@@ -300,13 +311,11 @@
 
       <div class="action-dock">
         <div class="dock-pair">
-          <button id="shake-btn" class="tall-btn" type="button" title="토큰 7개로 3초 흔들기">
-            <span class="btn-main">흔들기</span>
-            <span class="btn-cost">토큰 7</span>
+          <button id="shake-btn" class="mini-btn" type="button" title="토큰 7개로 3초 흔들기">
+            흔들기 <span class="btn-cost">토큰 7</span>
           </button>
-          <button id="delete-one-btn" class="tall-btn delete-btn" type="button" title="토큰 5개로 하나 삭제">
-            <span id="delete-one-label" class="btn-main">하나 삭제</span>
-            <span class="btn-cost">토큰 5</span>
+          <button id="delete-one-btn" class="mini-btn" type="button" title="토큰 5개로 하나 삭제">
+            <span id="delete-one-label">하나 삭제</span> <span class="btn-cost">토큰 5</span>
           </button>
         </div>
         <button id="quit-run-btn" class="quit-rect-btn" type="button" title="토큰 미지급, 상점 이용 가능">
