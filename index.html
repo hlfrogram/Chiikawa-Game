@@ -67,6 +67,49 @@
     </div>
   </div>
 
+  <!-- 설정 팝업 -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card settings-card">
+      <div class="shop-top">
+        <h2>설정</h2>
+        <button id="close-settings-btn" class="mini-btn" type="button">닫기</button>
+      </div>
+
+      <div class="settings-block">
+        <div class="label">배경 크기 조정</div>
+        <div class="settings-row">
+          <button class="mini-btn wallpaper-fit-btn" data-fit="cover" type="button">꽉 채우기</button>
+          <button class="mini-btn wallpaper-fit-btn" data-fit="contain" type="button">원본 비율</button>
+          <button class="mini-btn wallpaper-fit-btn" data-fit="height" type="button">세로 맞춤</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <div class="label">업데이트 노트</div>
+        <div class="notes-box">
+          <p><strong>Beta V 1.0</strong></p>
+          <p>- 컬러 치이카와 스킨 및 크기/물리 동기화</p>
+          <p>- 접속 중 유저 표시 및 메일 일괄 수령/삭제</p>
+          <p>- 모바일 스크롤 떨림 완화 및 설정 메뉴 추가</p>
+        </div>
+      </div>
+
+      <form id="bug-report-form" class="auth-form">
+        <label>
+          버그 제보 (개발자 메일 전송)
+          <input id="bug-report-input" type="text" required placeholder="증상이나 재현 방법을 입력하세요">
+        </label>
+        <p id="bug-report-status" class="error-text"></p>
+        <button class="mini-btn" type="submit">버그 제보 보내기</button>
+      </form>
+
+      <div class="settings-block">
+        <div class="label">초기화</div>
+        <button id="reset-prefs-btn" class="danger-outline-btn" type="button">로컬 스킨/해금/설정 초기화</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 프로필 팝업 -->
   <div id="profile-modal" class="modal-backdrop hidden">
     <div class="modal-card">
@@ -104,6 +147,10 @@
         <h2>메일함</h2>
         <button id="close-mail-btn" class="mini-btn" type="button">닫기</button>
       </div>
+      <div class="mail-toolbar">
+        <button id="claim-all-mail-btn" class="mini-btn yellow-action" type="button">보상 전체 수령</button>
+        <button id="delete-claimed-mail-btn" class="mini-btn mail-del-btn" type="button">확인한 메일 전체 삭제</button>
+      </div>
       <div id="mail-list" class="mail-list"></div>
     </div>
   </div>
@@ -120,6 +167,7 @@
           <span class="label">계정 목록</span>
           <button id="dev-refresh-users" class="mini-btn" type="button">새로고침</button>
         </div>
+        <input id="dev-user-search" class="dev-search-input" type="search" placeholder="닉네임 또는 권한 검색">
         <div id="dev-users-list" class="dev-users-list"></div>
       </div>
       <form id="dev-mail-form" class="auth-form">
@@ -148,7 +196,10 @@
   <div id="ui-shell" class="layout">
     <div class="game-container">
       <div class="top-bar">
-        <span class="title-bar">Chiikawa Game</span>
+        <div class="title-stack">
+          <span class="title-bar">Chiikawa Game</span>
+          <span class="version-badge">Beta V 1.0</span>
+        </div>
         <div class="user-bar">
           <button id="open-profile-btn" class="profile-chip" type="button" title="프로필 및 로그아웃">
             <span id="header-avatar" class="avatar-xs default-avatar"></span>
@@ -156,6 +207,11 @@
           </button>
           <button id="open-mail-btn" class="mini-btn" type="button">메일 <span id="mail-badge">0</span></button>
         </div>
+      </div>
+
+      <div class="online-strip">
+        <span class="label">ONLINE</span>
+        <span id="online-users-list" class="online-users-text">-</span>
       </div>
 
       <div class="alert-slot">
@@ -214,6 +270,7 @@
           <div class="stage-title-group">
             <span class="label">STAGE ORDER</span>
             <button id="open-shop-btn" class="mini-btn yellow-action" type="button">상점</button>
+            <button id="open-settings-btn" class="mini-btn" type="button">설정</button>
           </div>
           <span id="unlocked-count" class="muted-note">3 / 11</span>
         </div>
