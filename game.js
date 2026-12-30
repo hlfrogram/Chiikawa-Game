@@ -164,6 +164,7 @@ let ownedOnlyFilter = false;
 let isDraggingDrop = false;
 let isDeleteMode = false;
 let isBusyAction = false;
+let canvasDpr = 1;
 
 let userPrefs = {
   unlockedLevelsBySkin: {
@@ -196,6 +197,28 @@ let dropCooldownId = null;
 let safeUntil = 0;
 let overLineTimers = new Map();
 let toastTimer = null;
+
+// 업데이트 노트 버전별 하나만 펼쳐지도록 제어
+const versionDetailsList = Array.from(document.querySelectorAll(".version-details"));
+versionDetailsList.forEach((details) => {
+  details.addEventListener("toggle", () => {
+    if (!details.open) return;
+    versionDetailsList.forEach((other) => {
+      if (other !== details) other.open = false;
+    });
+  });
+});
+
+// DPR 기반 캔버스 고해상도 동기화
+function syncCanvasDpr() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const targetW = Math.round(CANVAS_W * dpr);
+  const targetH = Math.round(CANVAS_H * dpr);
+  if (dpr === canvasDpr && canvas.width === targetW && canvas.height === targetH) return;
+  canvasDpr = dpr;
+  canvas.width = targetW;
+  canvas.height = targetH;
+}
 
 function hasValidKey() {
   return Boolean(SUPABASE_PUBLISHABLE_KEY) && !SUPABASE_PUBLISHABLE_KEY.includes("여기에_본인_키");
@@ -1392,7 +1415,12 @@ toggleUiBtn.addEventListener("click", () => {
 });
 
 function render() {
+  syncCanvasDpr();
+  ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
   const now = Date.now();
   const isProtected = isShaking || now < safeUntil;
   const remainings = [];
