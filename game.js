@@ -224,7 +224,7 @@ function analyzeSpriteAndHull(img, targetRadius) {
     const points = [];
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
-        if (data[(y * size + x) * 4 + 3] > 40) {
+        if (data[(y * size + x) * 4 + 3] > 35) {
           if (x < minX) minX = x;
           if (y < minY) minY = y;
           if (x > maxX) maxX = x;
@@ -245,7 +245,7 @@ function analyzeSpriteAndHull(img, targetRadius) {
     const cx = (minX + maxX + 1) / 2 / size;
     const cy = (minY + maxY + 1) / 2 / size;
     const maxSpan = Math.max(boxW, boxH);
-    const normScale = (targetRadius * 2.15) / maxSpan;
+    const normScale = (targetRadius * 2.0) / maxSpan;
 
     const normalizedPts = points.map((p) => ({
       x: (p.x - (minX + maxX + 1) / 2) * normScale,
@@ -307,7 +307,6 @@ function applyThemeAndWallpaper() {
   document.body.className = theme.bodyClass || "";
   if (theme.wallpaper) document.body.classList.add("has-wallpaper");
   if (userPrefs.wallpaperFit === "contain") document.body.classList.add("wp-fit-contain");
-  if (userPrefs.wallpaperFit === "height") document.body.classList.add("wp-fit-height");
   if (isUiHidden) document.body.classList.add("ui-hidden");
   wallpaperBgEl.style.backgroundImage = theme.wallpaper ? `url("${theme.wallpaper}")` : "none";
   snowLayerEl.classList.toggle("hidden", !theme.snow);
@@ -353,7 +352,7 @@ function loadUserPrefs() {
         ownedThemes: Array.from(new Set(["cream", ...(p.ownedThemes || [])])),
         equippedSkin: VALID_SKIN_IDS.has(p.equippedSkin) ? p.equippedSkin : "default",
         equippedTheme: p.equippedTheme || "cream",
-        wallpaperFit: ["cover", "contain", "height"].includes(p.wallpaperFit) ? p.wallpaperFit : "cover",
+        wallpaperFit: ["cover", "contain"].includes(p.wallpaperFit) ? p.wallpaperFit : "cover",
         lv11BonusClaimed: Boolean(p.lv11BonusClaimed)
       };
     } else {
@@ -1199,12 +1198,7 @@ function initGame() {
 function createCharacterBody(x, y, level) {
   const info = LEVELS[level - 1];
   const opts = { restitution: 0.42, friction: 0.35, density: 0.002 + level * 0.0005 };
-  let body = null;
-  const hull = hullVerticesCache[level];
-  if (hull) {
-    try { body = Bodies.fromVertices(x, y, [hull], opts, true); } catch { body = null; }
-  }
-  if (!body) body = Bodies.circle(x, y, info.radius, opts);
+  const body = Bodies.circle(x, y, info.radius, opts);
   body.level = level;
   body.isMerging = false;
   body.createdAt = Date.now();
@@ -1468,17 +1462,16 @@ function drawCharacter(x, y, angle, info) {
   ctx.rotate(angle);
   const img = loadedImages[info.level];
   const bounds = spriteBoundsCache[info.level];
+  const diameter = info.radius * 2;
   if (img && bounds) {
-    const baseSpan = info.radius * 2.15;
     const maxRatio = Math.max(bounds.wRatio, bounds.hRatio, 0.05);
-    const drawW = (baseSpan / maxRatio);
-    const drawH = (baseSpan / maxRatio);
+    const drawW = diameter / maxRatio;
+    const drawH = diameter / maxRatio;
     const offsetX = (0.5 - bounds.cx) * drawW;
     const offsetY = (0.5 - bounds.cy) * drawH;
     ctx.drawImage(img, -drawW / 2 + offsetX, -drawH / 2 + offsetY, drawW, drawH);
   } else if (img) {
-    const drawSize = info.radius * 2.15;
-    ctx.drawImage(img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+    ctx.drawImage(img, -diameter / 2, -diameter / 2, diameter, diameter);
   } else {
     ctx.beginPath();
     ctx.arc(0, 0, info.radius, 0, Math.PI * 2);
