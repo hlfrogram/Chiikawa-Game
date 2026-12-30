@@ -85,13 +85,21 @@
       </div>
 
       <div class="settings-block">
-        <div class="label">업데이트 노트</div>
-        <div class="notes-box">
-          <p><strong>Beta V 1.0</strong></p>
-          <p>- 컬러 치이카와 스킨 및 크기/물리 동기화</p>
-          <p>- 접속 중 유저 표시 및 메일 일괄 수령/삭제</p>
-          <p>- 모바일 스크롤 떨림 완화 및 설정 메뉴 추가</p>
-        </div>
+        <details class="notes-accordion">
+          <summary class="notes-summary">업데이트 노트 (Beta V 1.1)</summary>
+          <div class="notes-box">
+            <p><strong>Beta V 1.1</strong></p>
+            <p>- 접속 중 표기를 인원 수(접속 중: N명)만 표시</p>
+            <p>- 초기화 시 게임 자동 종료, 토큰 0 초기화 및 물리 버그 방지</p>
+            <p>- 스코어 + 표시를 최상단으로 올리고 가독성 개선</p>
+            <p>- 두 번째 스킨 투명 여백 기준 크기 및 물리 판정 정규화</p>
+            <p>- 개발자 콘솔에서 접속 중인 유저 옆 초록 원 표시</p>
+            <p>- 흔들기 / 하나 삭제 버튼을 세로형 사각 버튼으로 변경</p>
+            <p>- 업데이트 노트 접기 / 펼치기 기능 추가</p>
+            <p>- 스킨별 STAGE ORDER 해금 기록 분리</p>
+            <p>- 미수령 메일 빨간 점 표시 및 추가 도착 시 회전 효과 추가</p>
+          </div>
+        </details>
       </div>
 
       <form id="bug-report-form" class="auth-form">
@@ -105,7 +113,7 @@
 
       <div class="settings-block">
         <div class="label">초기화</div>
-        <button id="reset-prefs-btn" class="danger-outline-btn" type="button">로컬 스킨/해금/설정 초기화</button>
+        <button id="reset-prefs-btn" class="danger-outline-btn" type="button">게임 종료 + 토큰/설정 초기화</button>
       </div>
     </div>
   </div>
@@ -198,20 +206,22 @@
       <div class="top-bar">
         <div class="title-stack">
           <span class="title-bar">Chiikawa Game</span>
-          <span class="version-badge">Beta V 1.0</span>
+          <span class="version-badge">Beta V 1.1</span>
         </div>
         <div class="user-bar">
           <button id="open-profile-btn" class="profile-chip" type="button" title="프로필 및 로그아웃">
             <span id="header-avatar" class="avatar-xs default-avatar"></span>
             <span id="current-user-label" class="user-pill">-</span>
           </button>
-          <button id="open-mail-btn" class="mini-btn" type="button">메일 <span id="mail-badge">0</span></button>
+          <button id="open-mail-btn" class="mini-btn mail-btn" type="button">
+            메일 <span id="mail-badge">0</span>
+            <span id="mail-dot" class="mail-dot hidden" aria-hidden="true"></span>
+          </button>
         </div>
       </div>
 
       <div class="online-strip">
-        <span class="label">ONLINE</span>
-        <span id="online-users-list" class="online-users-text">-</span>
+        <span id="online-users-list" class="online-users-text">접속 중: 0명</span>
       </div>
 
       <div class="alert-slot">
@@ -290,11 +300,11 @@
 
       <div class="action-dock">
         <div class="dock-pair">
-          <button id="shake-btn" class="circle-btn" type="button" title="토큰 7개로 3초 흔들기">
+          <button id="shake-btn" class="tall-btn" type="button" title="토큰 7개로 3초 흔들기">
             <span class="btn-main">흔들기</span>
             <span class="btn-cost">토큰 7</span>
           </button>
-          <button id="delete-one-btn" class="circle-btn delete-btn" type="button" title="토큰 5개로 하나 삭제">
+          <button id="delete-one-btn" class="tall-btn delete-btn" type="button" title="토큰 5개로 하나 삭제">
             <span id="delete-one-label" class="btn-main">하나 삭제</span>
             <span class="btn-cost">토큰 5</span>
           </button>
