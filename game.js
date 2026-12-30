@@ -25,26 +25,8 @@ const LEVELS = [
 
 const SHOP_CATALOG = {
   skin: [
-    {
-      id: "default",
-      name: "기본 치이카와",
-      desc: "기본 얼굴 스킨",
-      price: 0,
-      prefix: "Chii_Lv",
-      widthScale: 1.08,
-      heightScale: 1.0,
-      preview: `${FACE_BASE_URL}Chii_Lv1.png`
-    },
-    {
-      id: "color_chii",
-      name: "컬러 치이카와",
-      desc: "Chii_2 컬러 스프라이트",
-      price: 30,
-      prefix: "Chii_2_Lv",
-      widthScale: 1.08,
-      heightScale: 1.0,
-      preview: `${FACE_BASE_URL}Chii_2_Lv1.png`
-    }
+    { id: "default",    name: "기본 치이카와", desc: "기본 얼굴 스킨",         price: 0,  prefix: "Chii_Lv",   preview: `${FACE_BASE_URL}Chii_Lv1.png` },
+    { id: "color_chii", name: "컬러 치이카와", desc: "Chii_2 컬러 스프라이트", price: 30, prefix: "Chii_2_Lv", preview: `${FACE_BASE_URL}Chii_2_Lv1.png` }
   ],
   theme: [
     { id: "cream",   name: "크림 기본",      desc: "이전 파스텔 크림 톤",    price: 0,   wallpaper: "",                                   bodyClass: "",               snow: false },
@@ -85,6 +67,7 @@ const deadlineAlertEl = document.getElementById("deadline-alert");
 const deadlineTextEl = document.getElementById("deadline-text");
 const deadlineGaugeEl = document.getElementById("deadline-gauge");
 const statusToastEl = document.getElementById("status-toast");
+const onlineUsersListEl = document.getElementById("online-users-list");
 const idleOverlay = document.getElementById("idle-overlay");
 const startBtn = document.getElementById("start-btn");
 const gameOverOverlay = document.getElementById("game-over-overlay");
@@ -113,6 +96,14 @@ const shopTabTheme = document.getElementById("shop-tab-theme");
 const ownedOnlyBtn = document.getElementById("owned-only-btn");
 const shopItemsEl = document.getElementById("shop-items");
 
+const openSettingsBtn = document.getElementById("open-settings-btn");
+const settingsModal = document.getElementById("settings-modal");
+const closeSettingsBtn = document.getElementById("close-settings-btn");
+const bugReportForm = document.getElementById("bug-report-form");
+const bugReportInput = document.getElementById("bug-report-input");
+const bugReportStatus = document.getElementById("bug-report-status");
+const resetPrefsBtn = document.getElementById("reset-prefs-btn");
+
 const openProfileBtn = document.getElementById("open-profile-btn");
 const profileModal = document.getElementById("profile-modal");
 const closeProfileBtn = document.getElementById("close-profile-btn");
@@ -128,11 +119,14 @@ const openMailBtn = document.getElementById("open-mail-btn");
 const mailBadgeEl = document.getElementById("mail-badge");
 const mailModal = document.getElementById("mail-modal");
 const closeMailBtn = document.getElementById("close-mail-btn");
+const claimAllMailBtn = document.getElementById("claim-all-mail-btn");
+const deleteClaimedMailBtn = document.getElementById("delete-claimed-mail-btn");
 const mailListEl = document.getElementById("mail-list");
 
 const devModal = document.getElementById("dev-modal");
 const closeDevBtn = document.getElementById("close-dev-btn");
 const devRefreshUsersBtn = document.getElementById("dev-refresh-users");
+const devUserSearchEl = document.getElementById("dev-user-search");
 const devUsersListEl = document.getElementById("dev-users-list");
 const devMailForm = document.getElementById("dev-mail-form");
 const devToNick = document.getElementById("dev-to-nick");
@@ -156,6 +150,9 @@ const logoutBtn = document.getElementById("logout-btn");
 
 let authMode = "login";
 let currentUser = null;
+let currentMails = [];
+let devUsersCache = [];
+let presenceChannel = null;
 let lbMode = "score";
 let shopTab = "skin";
 let ownedOnlyFilter = false;
@@ -169,6 +166,7 @@ let userPrefs = {
   ownedThemes: ["cream"],
   equippedSkin: "default",
   equippedTheme: "cream",
+  wallpaperFit: "cover",
   lv11BonusClaimed: false
 };
 
@@ -203,15 +201,7 @@ function getThemeConfig() {
   return SHOP_CATALOG.theme.find((t) => t.id === userPrefs.equippedTheme) || SHOP_CATALOG.theme[0];
 }
 
-function getScaledRadii(info) {
-  const skin = getSkinConfig();
-  return {
-    rx: info.radius * (skin.widthScale || 1),
-    ry: info.radius * (skin.heightScale || 1)
-  };
-}
-
-function extractHullVertices(img, targetRadius, widthScale = 1, heightScale = 1) {
+function extractHullVertices(img, targetRadius) {
   try {
     const size = 96;
     const off = document.createElement("canvas");
@@ -220,13 +210,12 @@ function extractHullVertices(img, targetRadius, widthScale = 1, heightScale = 1)
     const octx = off.getContext("2d");
     octx.drawImage(img, 0, 0, size, size);
     const data = octx.getImageData(0, 0, size, size).data;
-    const scaleX = (targetRadius * 2 * widthScale) / size;
-    const scaleY = (targetRadius * 2 * heightScale) / size;
+    const scale = (targetRadius * 2) / size;
     const points = [];
     for (let y = 0; y < size; y += 3) {
       for (let x = 0; x < size; x += 3) {
         if (data[(y * size + x) * 4 + 3] > 40) {
-          points.push({ x: (x - size / 2) * scaleX, y: (y - size / 2) * scaleY });
+          points.push({ x: (x - size / 2) * scale, y: (y - size / 2) * scale });
         }
       }
     }
@@ -246,12 +235,7 @@ function loadLevelImages() {
     img.crossOrigin = "anonymous";
     const handleLoaded = (imageObj) => {
       loadedImages[info.level] = imageObj;
-      hullVerticesCache[info.level] = extractHullVertices(
-        imageObj,
-        info.radius,
-        skin.widthScale || 1,
-        skin.heightScale || 1
-      );
+      hullVerticesCache[info.level] = extractHullVertices(imageObj, info.radius);
       renderEvolutionGuide();
       updateNextPreview();
     };
@@ -285,9 +269,18 @@ function applyThemeAndWallpaper() {
   const isUiHidden = document.body.classList.contains("ui-hidden");
   document.body.className = theme.bodyClass || "";
   if (theme.wallpaper) document.body.classList.add("has-wallpaper");
+  if (userPrefs.wallpaperFit === "contain") document.body.classList.add("wp-fit-contain");
+  if (userPrefs.wallpaperFit === "height") document.body.classList.add("wp-fit-height");
   if (isUiHidden) document.body.classList.add("ui-hidden");
   wallpaperBgEl.style.backgroundImage = theme.wallpaper ? `url("${theme.wallpaper}")` : "none";
   snowLayerEl.classList.toggle("hidden", !theme.snow);
+  syncWallpaperFitButtons();
+}
+
+function syncWallpaperFitButtons() {
+  document.querySelectorAll(".wallpaper-fit-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.fit === userPrefs.wallpaperFit);
+  });
 }
 
 function prefsStorageKey(nick = currentUser ? currentUser.nickname : "guest") {
@@ -306,6 +299,7 @@ function loadUserPrefs() {
         ownedThemes: Array.from(new Set(["cream", ...(p.ownedThemes || [])])),
         equippedSkin: VALID_SKIN_IDS.has(p.equippedSkin) ? p.equippedSkin : "default",
         equippedTheme: p.equippedTheme || "cream",
+        wallpaperFit: ["cover", "contain", "height"].includes(p.wallpaperFit) ? p.wallpaperFit : "cover",
         lv11BonusClaimed: Boolean(p.lv11BonusClaimed)
       };
     } else {
@@ -315,6 +309,7 @@ function loadUserPrefs() {
         ownedThemes: ["cream"],
         equippedSkin: "default",
         equippedTheme: "cream",
+        wallpaperFit: "cover",
         lv11BonusClaimed: false
       };
     }
@@ -324,6 +319,38 @@ function loadUserPrefs() {
 
 function saveUserPrefs() {
   localStorage.setItem(prefsStorageKey(), JSON.stringify(userPrefs));
+}
+
+function renderOnlineUsers(names = []) {
+  const unique = Array.from(new Set(names.filter(Boolean)));
+  if (currentUser && !unique.includes(currentUser.nickname)) unique.unshift(currentUser.nickname);
+  onlineUsersListEl.textContent = unique.length ? `${unique.length}명 · ${unique.join(", ")}` : "접속 없음";
+}
+
+async function setupPresence() {
+  if (presenceChannel) {
+    try { await sbClient.removeChannel(presenceChannel); } catch {}
+    presenceChannel = null;
+  }
+  if (!currentUser || !hasValidKey()) {
+    renderOnlineUsers([]);
+    return;
+  }
+  renderOnlineUsers([currentUser.nickname]);
+  try {
+    presenceChannel = sbClient.channel("chiikawa-online", {
+      config: { presence: { key: currentUser.nickname } }
+    });
+    presenceChannel.on("presence", { event: "sync" }, () => {
+      const state = presenceChannel.presenceState();
+      renderOnlineUsers(Object.keys(state));
+    });
+    presenceChannel.subscribe(async (status) => {
+      if (status === "SUBSCRIBED") {
+        await presenceChannel.track({ nickname: currentUser.nickname, at: Date.now() });
+      }
+    });
+  } catch {}
 }
 
 function showToast(msg) {
@@ -404,22 +431,16 @@ async function loadLeaderboard() {
   }).join("");
 }
 
-async function loadMails() {
-  if (!currentUser || !hasValidKey()) return;
-  const { data, error } = await sbClient
-    .from("chiikawa_mails")
-    .select("*")
-    .eq("to_nickname", currentUser.nickname)
-    .order("created_at", { ascending: false });
-  if (error) return;
-  const mails = data || [];
-  mailBadgeEl.textContent = String(mails.filter((m) => !m.claimed).length);
+function renderMails() {
+  mailBadgeEl.textContent = String(currentMails.filter((m) => !m.claimed).length);
+  claimAllMailBtn.disabled = !currentMails.some((m) => !m.claimed);
+  deleteClaimedMailBtn.disabled = !currentMails.some((m) => m.claimed);
 
-  if (!mails.length) {
+  if (!currentMails.length) {
     mailListEl.innerHTML = `<p class="muted-note">받은 메일이 없습니다.</p>`;
     return;
   }
-  mailListEl.innerHTML = mails.map((m) => `
+  mailListEl.innerHTML = currentMails.map((m) => `
     <div class="mail-card-item">
       <div class="mail-head"><span>${escapeHtml(m.title)}</span><span>토큰 +${m.token_reward}</span></div>
       <p class="shop-row-desc">${escapeHtml(m.body)} (from ${escapeHtml(m.from_nickname)})</p>
@@ -431,59 +452,118 @@ async function loadMails() {
       </div>
     </div>
   `).join("");
-
-  mailListEl.querySelectorAll("button[data-claim-id]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      if (btn.disabled || isBusyAction) return;
-      isBusyAction = true;
-      btn.disabled = true;
-      const id = btn.dataset.claimId;
-      const reward = Math.max(0, Number(btn.dataset.reward) || 0);
-      try {
-        const { error: upErr } = await sbClient.from("chiikawa_mails").update({ claimed: true }).eq("id", id);
-        if (upErr) throw upErr;
-        const prevTokens = currentUser.tokens;
-        currentUser.tokens += reward;
-        tokensEl.textContent = currentUser.tokens;
-        try {
-          await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score);
-        } catch (statErr) {
-          currentUser.tokens = prevTokens;
-          tokensEl.textContent = prevTokens;
-          await sbClient.from("chiikawa_mails").update({ claimed: false }).eq("id", id);
-          throw statErr;
-        }
-        showToast(`메일 수령! 토큰 +${reward}`);
-        await loadMails();
-        await loadLeaderboard();
-      } catch {
-        showToast("메일 수령 실패");
-        btn.disabled = false;
-      } finally {
-        isBusyAction = false;
-      }
-    });
-  });
-
-  mailListEl.querySelectorAll("button[data-delete-id]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      if (isBusyAction) return;
-      isBusyAction = true;
-      const id = btn.dataset.deleteId;
-      try {
-        const { error: delErr } = await sbClient.from("chiikawa_mails").delete().eq("id", id);
-        if (delErr) {
-          showToast(`메일 삭제 실패: ${delErr.message}`);
-          return;
-        }
-        showToast("메일이 삭제되었습니다");
-        await loadMails();
-      } finally {
-        isBusyAction = false;
-      }
-    });
-  });
 }
+
+async function loadMails() {
+  if (!currentUser || !hasValidKey()) return;
+  const { data, error } = await sbClient
+    .from("chiikawa_mails")
+    .select("*")
+    .eq("to_nickname", currentUser.nickname)
+    .order("created_at", { ascending: false });
+  if (error) return;
+  currentMails = data || [];
+  renderMails();
+}
+
+mailListEl.addEventListener("click", async (e) => {
+  if (!currentUser || isBusyAction) return;
+  const claimBtn = e.target.closest("button[data-claim-id]");
+  if (claimBtn && !claimBtn.disabled) {
+    isBusyAction = true;
+    const id = claimBtn.dataset.claimId;
+    const reward = Math.max(0, Number(claimBtn.dataset.reward) || 0);
+    const prevTokens = currentUser.tokens;
+    try {
+      const { error: upErr } = await sbClient.from("chiikawa_mails").update({ claimed: true }).eq("id", id);
+      if (upErr) throw upErr;
+      currentUser.tokens += reward;
+      tokensEl.textContent = currentUser.tokens;
+      try {
+        await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score);
+      } catch (statErr) {
+        currentUser.tokens = prevTokens;
+        tokensEl.textContent = prevTokens;
+        await sbClient.from("chiikawa_mails").update({ claimed: false }).eq("id", id);
+        throw statErr;
+      }
+      showToast(`메일 수령! 토큰 +${reward}`);
+      await loadMails();
+      await loadLeaderboard();
+    } catch {
+      showToast("메일 수령 실패");
+    } finally {
+      isBusyAction = false;
+    }
+    return;
+  }
+
+  const delBtn = e.target.closest("button[data-delete-id]");
+  if (delBtn) {
+    isBusyAction = true;
+    const id = delBtn.dataset.deleteId;
+    try {
+      const { error: delErr } = await sbClient.from("chiikawa_mails").delete().eq("id", id);
+      if (delErr) {
+        showToast(`메일 삭제 실패: ${delErr.message}`);
+        return;
+      }
+      showToast("메일이 삭제되었습니다");
+      await loadMails();
+    } finally {
+      isBusyAction = false;
+    }
+  }
+});
+
+claimAllMailBtn.addEventListener("click", async () => {
+  if (!currentUser || isBusyAction) return;
+  const unclaimed = currentMails.filter((m) => !m.claimed);
+  if (!unclaimed.length) return;
+  isBusyAction = true;
+  const totalReward = unclaimed.reduce((acc, m) => acc + (Number(m.token_reward) || 0), 0);
+  const prevTokens = currentUser.tokens;
+  const ids = unclaimed.map((m) => m.id);
+  try {
+    const { error: upErr } = await sbClient.from("chiikawa_mails").update({ claimed: true }).in("id", ids);
+    if (upErr) throw upErr;
+    currentUser.tokens += totalReward;
+    tokensEl.textContent = currentUser.tokens;
+    try {
+      await updateUserStats(currentUser.id, currentUser.tokens, currentUser.best_score);
+    } catch (statErr) {
+      currentUser.tokens = prevTokens;
+      tokensEl.textContent = prevTokens;
+      await sbClient.from("chiikawa_mails").update({ claimed: false }).in("id", ids);
+      throw statErr;
+    }
+    showToast(`전체 수령 완료! 토큰 +${totalReward}`);
+    await loadMails();
+    await loadLeaderboard();
+  } catch {
+    showToast("전체 수령 실패");
+  } finally {
+    isBusyAction = false;
+  }
+});
+
+deleteClaimedMailBtn.addEventListener("click", async () => {
+  if (!currentUser || isBusyAction) return;
+  const claimedIds = currentMails.filter((m) => m.claimed).map((m) => m.id);
+  if (!claimedIds.length) return;
+  isBusyAction = true;
+  try {
+    const { error: delErr } = await sbClient.from("chiikawa_mails").delete().in("id", claimedIds);
+    if (delErr) {
+      showToast(`삭제 실패: ${delErr.message}`);
+      return;
+    }
+    showToast(`확인한 메일 ${claimedIds.length}개 삭제 완료`);
+    await loadMails();
+  } finally {
+    isBusyAction = false;
+  }
+});
 
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -544,6 +624,7 @@ authForm.addEventListener("submit", async (e) => {
     loadLevelImages();
     renderEvolutionGuide();
     loadMails();
+    setupPresence();
     authModal.classList.add("hidden");
     loadLeaderboard();
     showIdleScreen();
@@ -552,11 +633,17 @@ authForm.addEventListener("submit", async (e) => {
   }
 });
 
-logoutBtn.addEventListener("click", () => {
+logoutBtn.addEventListener("click", async () => {
   clearShakeTimers();
+  if (presenceChannel) {
+    try { await sbClient.removeChannel(presenceChannel); } catch {}
+    presenceChannel = null;
+  }
   localStorage.removeItem(SESSION_STORAGE_KEY);
   currentUser = null;
+  currentMails = [];
   mailBadgeEl.textContent = "0";
+  renderOnlineUsers([]);
   profileModal.classList.add("hidden");
   authModal.classList.remove("hidden");
   showIdleScreen();
@@ -597,6 +684,7 @@ profileForm.addEventListener("submit", async (e) => {
     localStorage.setItem(SESSION_STORAGE_KEY, currentUser.nickname);
     currentUserLabel.textContent = currentUser.nickname;
     syncAvatarUI();
+    setupPresence();
     profileModal.classList.add("hidden");
     await loadMails();
     await loadLeaderboard();
@@ -611,6 +699,47 @@ profileForm.addEventListener("submit", async (e) => {
 openMailBtn.addEventListener("click", () => { loadMails(); mailModal.classList.remove("hidden"); });
 closeMailBtn.addEventListener("click", () => mailModal.classList.add("hidden"));
 
+openSettingsBtn.addEventListener("click", () => {
+  bugReportStatus.textContent = "";
+  syncWallpaperFitButtons();
+  settingsModal.classList.remove("hidden");
+});
+closeSettingsBtn.addEventListener("click", () => settingsModal.classList.add("hidden"));
+
+document.querySelectorAll(".wallpaper-fit-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    userPrefs.wallpaperFit = btn.dataset.fit;
+    saveUserPrefs();
+    applyThemeAndWallpaper();
+    showToast("배경 크기가 변경되었습니다");
+  });
+});
+
+bugReportForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const content = bugReportInput.value.trim();
+  if (!content || !hasValidKey()) return;
+  const { error } = await sbClient.from("chiikawa_mails").insert([{
+    to_nickname: EXCLUDED_LEADERBOARD_NICKNAME,
+    from_nickname: currentUser ? currentUser.nickname : "guest",
+    title: "버그 제보",
+    body: content,
+    token_reward: 0,
+    claimed: false
+  }]);
+  bugReportStatus.textContent = error ? `제보 실패: ${error.message}` : "버그 제보가 전송되었습니다.";
+  if (!error) bugReportInput.value = "";
+});
+
+resetPrefsBtn.addEventListener("click", () => {
+  localStorage.removeItem(prefsStorageKey());
+  loadUserPrefs();
+  loadLevelImages();
+  renderEvolutionGuide();
+  renderShopItems();
+  showToast("로컬 설정이 초기화되었습니다");
+});
+
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d") {
     e.preventDefault();
@@ -621,16 +750,35 @@ window.addEventListener("keydown", (e) => {
 });
 closeDevBtn.addEventListener("click", () => devModal.classList.add("hidden"));
 devRefreshUsersBtn.addEventListener("click", loadDevUsers);
+devUserSearchEl.addEventListener("input", renderDevUsers);
+
+function renderDevUsers() {
+  const q = devUserSearchEl.value.trim().toLowerCase();
+  const filtered = devUsersCache.filter((u) => {
+    const nick = (u.nickname || "").toLowerCase();
+    const type = (u.account_type || "user").toLowerCase();
+    return !q || nick.includes(q) || type.includes(q);
+  });
+  devUsersListEl.innerHTML = filtered.map((u) => `
+    <div class="dev-row" data-nick="${escapeHtml(u.nickname)}">
+      <span><strong>${escapeHtml(u.nickname)}</strong> (${escapeHtml(u.account_type || "user")})</span>
+      <span>T:${u.tokens} / S:${u.best_score}</span>
+    </div>
+  `).join("") || `<p class="muted-note">일치하는 계정이 없습니다.</p>`;
+}
+
+devUsersListEl.addEventListener("click", (e) => {
+  const row = e.target.closest(".dev-row[data-nick]");
+  if (!row) return;
+  devToNick.value = row.dataset.nick;
+  devStatus.textContent = `받는 닉네임: ${row.dataset.nick}`;
+});
 
 async function loadDevUsers() {
   if (!hasValidKey()) return;
   const { data } = await sbClient.from("chiikawa_users").select("nickname,account_type,tokens,best_score").order("created_at", { ascending: false });
-  devUsersListEl.innerHTML = (data || []).map((u) => `
-    <div class="dev-row">
-      <span><strong>${escapeHtml(u.nickname)}</strong> (${escapeHtml(u.account_type || "user")})</span>
-      <span>T:${u.tokens} / S:${u.best_score}</span>
-    </div>
-  `).join("");
+  devUsersCache = data || [];
+  renderDevUsers();
 }
 
 devMailForm.addEventListener("submit", async (e) => {
@@ -916,14 +1064,13 @@ function initGame() {
 
 function createCharacterBody(x, y, level) {
   const info = LEVELS[level - 1];
-  const { rx, ry } = getScaledRadii(info);
   const opts = { restitution: 0.42, friction: 0.35, density: 0.002 + level * 0.0005 };
   let body = null;
   const hull = hullVerticesCache[level];
   if (hull) {
     try { body = Bodies.fromVertices(x, y, [hull], opts, true); } catch { body = null; }
   }
-  if (!body) body = Bodies.circle(x, y, Math.max(rx, ry), opts);
+  if (!body) body = Bodies.circle(x, y, info.radius, opts);
   body.level = level;
   body.isMerging = false;
   body.createdAt = Date.now();
@@ -932,8 +1079,7 @@ function createCharacterBody(x, y, level) {
 
 function clampDropX(x, level) {
   const info = LEVELS[level - 1];
-  const { rx } = getScaledRadii(info);
-  return Math.max(rx + 2, Math.min(CANVAS_W - rx - 2, x));
+  return Math.max(info.radius + 2, Math.min(CANVAS_W - info.radius - 2, x));
 }
 
 function dropCharacter() {
@@ -1071,8 +1217,8 @@ canvas.addEventListener("pointerdown", async (e) => {
   if (isDeleteMode && world && currentUser && !isBusyAction) {
     const target = world.bodies.find((b) => {
       if (!b.level) return false;
-      const { rx, ry } = getScaledRadii(LEVELS[b.level - 1]);
-      return Math.hypot((b.position.x - pos.x) / (rx * 1.15), (b.position.y - pos.y) / (ry * 1.15)) <= 1;
+      const r = LEVELS[b.level - 1].radius * 1.15;
+      return Math.hypot(b.position.x - pos.x, b.position.y - pos.y) <= r;
     });
     if (!target) {
       showToast("캐릭터를 직접 탭하세요");
@@ -1156,11 +1302,10 @@ function render() {
     const body = bodies[i];
     if (!body.level) continue;
     const info = LEVELS[body.level - 1];
-    const { ry } = getScaledRadii(info);
     drawCharacter(body.position.x, body.position.y, body.angle, info);
 
     if (isPlaying && !isGameOver && !isProtected && now - body.createdAt > 800) {
-      if (body.position.y - ry < DEADLINE_Y) {
+      if (body.position.y - info.radius < DEADLINE_Y) {
         if (!overLineTimers.has(body.id)) overLineTimers.set(body.id, now);
         const elapsed = now - overLineTimers.get(body.id);
         remainings.push(Math.max(0, (DEADLINE_MS - elapsed) / 1000));
@@ -1187,15 +1332,13 @@ function drawCharacter(x, y, angle, info) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  const { rx, ry } = getScaledRadii(info);
-  const drawW = rx * 2.15;
-  const drawH = ry * 2.15;
+  const drawSize = info.radius * 2.15;
   const img = loadedImages[info.level];
   if (img) {
-    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.drawImage(img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
   } else {
     ctx.beginPath();
-    ctx.ellipse(0, 0, drawW / 2, drawH / 2, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, info.radius, 0, Math.PI * 2);
     ctx.fillStyle = "#fcfaf7";
     ctx.fill();
     ctx.strokeStyle = "#333333";
@@ -1226,6 +1369,7 @@ updateActionButtons();
         loadLevelImages();
         renderEvolutionGuide();
         loadMails();
+        setupPresence();
         authModal.classList.add("hidden");
         showIdleScreen();
       }
