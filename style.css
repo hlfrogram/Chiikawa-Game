@@ -353,6 +353,16 @@ body.ui-hidden #ui-shell { opacity: 0; pointer-events: none; }
   font-weight: 800;
 }
 
+.shake-pill-btn {
+  background: #ffe57f;
+  color: var(--ink);
+}
+
+.delete-pill-btn {
+  background: #ffd54f;
+  color: var(--ink);
+}
+
 .mail-btn { position: relative; overflow: visible; }
 .mail-dot {
   position: absolute;
