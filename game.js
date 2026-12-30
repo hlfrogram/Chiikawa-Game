@@ -1,4 +1,4 @@
-const { Engine, World, Bodies, Events, Runner, Vertices, Body } = Matter;
+const { Engine, World, Bodies, Events, Runner, Body } = Matter;
 
 const SUPABASE_URL = "https://atudorbvxkuwxyrdfrez.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ant794X3oOoH91YXrZm6Tg_THZqDo0J";
@@ -40,9 +40,8 @@ const SHOP_CATALOG = {
 };
 
 const VALID_SKIN_IDS = new Set(SHOP_CATALOG.skin.map((s) => s.id));
-const loadedImages = {};
-const hullVerticesCache = {};
-const spriteBoundsCache = {};
+const skinImagesCache = { default: {}, color_chii: {} };
+const skinBoundsCache = { default: {}, color_chii: {} };
 
 const CANVAS_W = 360;
 const CANVAS_H = 540;
@@ -202,15 +201,15 @@ function hasValidKey() {
   return Boolean(SUPABASE_PUBLISHABLE_KEY) && !SUPABASE_PUBLISHABLE_KEY.includes("여기에_본인_키");
 }
 
-function getSkinConfig() {
-  return SHOP_CATALOG.skin.find((s) => s.id === userPrefs.equippedSkin) || SHOP_CATALOG.skin[0];
+function getSkinConfig(skinId = userPrefs.equippedSkin) {
+  return SHOP_CATALOG.skin.find((s) => s.id === skinId) || SHOP_CATALOG.skin[0];
 }
 
 function getThemeConfig() {
   return SHOP_CATALOG.theme.find((t) => t.id === userPrefs.equippedTheme) || SHOP_CATALOG.theme[0];
 }
 
-function analyzeSpriteAndHull(img, targetRadius) {
+function measureAlphaBounds(img) {
   try {
     const size = 96;
     const off = document.createElement("canvas");
@@ -221,7 +220,6 @@ function analyzeSpriteAndHull(img, targetRadius) {
     const data = octx.getImageData(0, 0, size, size).data;
 
     let minX = size, minY = size, maxX = -1, maxY = -1;
-    const points = [];
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         if (data[(y * size + x) * 4 + 3] > 35) {
@@ -229,52 +227,38 @@ function analyzeSpriteAndHull(img, targetRadius) {
           if (y < minY) minY = y;
           if (x > maxX) maxX = x;
           if (y > maxY) maxY = y;
-          if (x % 3 === 0 && y % 3 === 0) {
-            points.push({ x, y });
-          }
         }
       }
     }
-
-    if (maxX <= minX || maxY <= minY || points.length < 6) {
-      return { hull: null, bounds: { cx: 0.5, cy: 0.5, wRatio: 1, hRatio: 1 } };
-    }
-
-    const boxW = Math.max(1, maxX - minX + 1);
-    const boxH = Math.max(1, maxY - minY + 1);
-    const cx = (minX + maxX + 1) / 2 / size;
-    const cy = (minY + maxY + 1) / 2 / size;
-    const maxSpan = Math.max(boxW, boxH);
-    const normScale = (targetRadius * 2.0) / maxSpan;
-
-    const normalizedPts = points.map((p) => ({
-      x: (p.x - (minX + maxX + 1) / 2) * normScale,
-      y: (p.y - (minY + maxY + 1) / 2) * normScale
-    }));
-
-    const hull = Vertices.hull(normalizedPts);
+    if (maxX <= minX || maxY <= minY) return null;
     return {
-      hull: hull && hull.length >= 3 ? hull : null,
-      bounds: { cx, cy, wRatio: boxW / size, hRatio: boxH / size }
+      cx: (minX + maxX + 1) / 2 / size,
+      cy: (minY + maxY + 1) / 2 / size,
+      wRatio: (maxX - minX + 1) / size,
+      hRatio: (maxY - minY + 1) / size
     };
   } catch {
-    return { hull: null, bounds: { cx: 0.5, cy: 0.5, wRatio: 1, hRatio: 1 } };
+    return null;
   }
 }
 
-function loadLevelImages() {
-  const skin = getSkinConfig();
+function loadSkinImages(skinId = userPrefs.equippedSkin) {
+  const skin = getSkinConfig(skinId);
+  if (!skinImagesCache[skin.id]) skinImagesCache[skin.id] = {};
+  if (!skinBoundsCache[skin.id]) skinBoundsCache[skin.id] = {};
+
   LEVELS.forEach((info) => {
+    if (skinImagesCache[skin.id][info.level]) return;
     const url = `${FACE_BASE_URL}${skin.prefix}${info.level}.png`;
     const img = new Image();
     img.crossOrigin = "anonymous";
     const handleLoaded = (imageObj) => {
-      loadedImages[info.level] = imageObj;
-      const { hull, bounds } = analyzeSpriteAndHull(imageObj, info.radius);
-      hullVerticesCache[info.level] = hull;
-      spriteBoundsCache[info.level] = bounds;
-      renderEvolutionGuide();
-      updateNextPreview();
+      skinImagesCache[skin.id][info.level] = imageObj;
+      skinBoundsCache[skin.id][info.level] = measureAlphaBounds(imageObj);
+      if (skin.id === userPrefs.equippedSkin) {
+        renderEvolutionGuide();
+        updateNextPreview();
+      }
     };
     img.onload = () => handleLoaded(img);
     img.onerror = () => {
@@ -700,7 +684,7 @@ authForm.addEventListener("submit", async (e) => {
     tokensEl.textContent = currentUser.tokens;
     syncAvatarUI();
     loadUserPrefs();
-    loadLevelImages();
+    loadSkinImages(userPrefs.equippedSkin);
     renderEvolutionGuide();
     loadMails();
     startMailPolling();
@@ -839,7 +823,7 @@ resetPrefsBtn.addEventListener("click", async () => {
     }
   }
 
-  loadLevelImages();
+  loadSkinImages(userPrefs.equippedSkin);
   renderEvolutionGuide();
   renderShopItems();
   settingsModal.classList.add("hidden");
@@ -995,8 +979,9 @@ function renderShopItems() {
       if (shopTab === "skin") {
         userPrefs.equippedSkin = id;
         if (!userPrefs.unlockedLevelsBySkin[id]) userPrefs.unlockedLevelsBySkin[id] = [1, 2, 3];
-        loadLevelImages();
+        loadSkinImages(id);
         renderEvolutionGuide();
+        updateNextPreview();
       } else {
         userPrefs.equippedTheme = id;
         applyThemeAndWallpaper();
@@ -1017,7 +1002,7 @@ function renderShopItems() {
           tokensEl.textContent = prevTokens;
           shopTokensEl.textContent = prevTokens;
           applyThemeAndWallpaper();
-          loadLevelImages();
+          loadSkinImages(userPrefs.equippedSkin);
           renderEvolutionGuide();
           showToast("구매 저장 실패로 롤백되었습니다");
           renderShopItems();
@@ -1055,13 +1040,16 @@ function unlockLevel(lv) {
 }
 
 function renderEvolutionGuide() {
+  const skinId = userPrefs.equippedSkin || "default";
+  const skin = getSkinConfig(skinId);
+  const imgs = skinImagesCache[skinId] || {};
   unlockedCountEl.textContent = `${LEVELS.filter((l) => isLevelUnlocked(l.level)).length} / 11`;
   evolutionListEl.innerHTML = LEVELS.map((info) => {
     const unlocked = isLevelUnlocked(info.level);
     const px = Math.round(14 + ((info.level - 1) / 10) * 18);
-    const imgSrc = loadedImages[info.level] ? loadedImages[info.level].src : `${FACE_BASE_URL}${getSkinConfig().prefix}${info.level}.png`;
+    const imgSrc = imgs[info.level] ? imgs[info.level].src : `${FACE_BASE_URL}${skin.prefix}${info.level}.png`;
     return `
-      <div class="evo-step" title="Lv.${info.level}">
+      <div class="evo-step" title="${skin.name} Lv.${info.level}">
         <div class="evo-thumb" style="width:${px}px;height:${px}px;">
           ${unlocked ? `<img src="${imgSrc}" alt="Lv${info.level}" onerror="this.style.display='none'">` : `<span class="evo-locked">?</span>`}
         </div>
@@ -1078,8 +1066,11 @@ function getSpawnLevel() {
 }
 
 function updateNextPreview() {
+  const skinId = userPrefs.equippedSkin || "default";
+  const skin = getSkinConfig(skinId);
+  const imgs = skinImagesCache[skinId] || {};
   const info = LEVELS[nextLevel - 1];
-  const imgSrc = loadedImages[nextLevel] ? loadedImages[nextLevel].src : `${FACE_BASE_URL}${getSkinConfig().prefix}${nextLevel}.png`;
+  const imgSrc = imgs[nextLevel] ? imgs[nextLevel].src : `${FACE_BASE_URL}${skin.prefix}${nextLevel}.png`;
   nextPreviewEl.innerHTML = `<img src="${imgSrc}" alt="Lv${nextLevel}" onerror="this.style.display='none'">`;
   nextLevelLabelEl.textContent = `Lv.${info.level}`;
 }
@@ -1197,8 +1188,11 @@ function initGame() {
 
 function createCharacterBody(x, y, level) {
   const info = LEVELS[level - 1];
-  const opts = { restitution: 0.42, friction: 0.35, density: 0.002 + level * 0.0005 };
-  const body = Bodies.circle(x, y, info.radius, opts);
+  const body = Bodies.circle(x, y, info.radius, {
+    restitution: 0.35,
+    friction: 0.35,
+    density: 0.002 + level * 0.0004
+  });
   body.level = level;
   body.isMerging = false;
   body.createdAt = Date.now();
@@ -1457,21 +1451,31 @@ function render() {
 }
 
 function drawCharacter(x, y, angle, info) {
+  const skinId = userPrefs.equippedSkin || "default";
+  const img = (skinImagesCache[skinId] || {})[info.level];
+  const bounds = (skinBoundsCache[skinId] || {})[info.level];
+  const diameter = info.radius * 2;
+
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  const img = loadedImages[info.level];
-  const bounds = spriteBoundsCache[info.level];
-  const diameter = info.radius * 2;
-  if (img && bounds) {
-    const maxRatio = Math.max(bounds.wRatio, bounds.hRatio, 0.05);
-    const drawW = diameter / maxRatio;
-    const drawH = diameter / maxRatio;
-    const offsetX = (0.5 - bounds.cx) * drawW;
-    const offsetY = (0.5 - bounds.cy) * drawH;
-    ctx.drawImage(img, -drawW / 2 + offsetX, -drawH / 2 + offsetY, drawW, drawH);
-  } else if (img) {
-    ctx.drawImage(img, -diameter / 2, -diameter / 2, diameter, diameter);
+
+  if (img) {
+    if (bounds) {
+      const aspect = bounds.wRatio / Math.max(bounds.hRatio, 0.05);
+      let drawW = diameter;
+      let drawH = diameter;
+      if (aspect > 1.15) {
+        drawH = diameter / Math.min(aspect, 1.35);
+      } else if (aspect < 0.85) {
+        drawW = diameter * Math.min(1 / aspect, 1.35);
+      }
+      const offsetX = (0.5 - bounds.cx) * drawW * 0.4;
+      const offsetY = (0.5 - bounds.cy) * drawH * 0.4;
+      ctx.drawImage(img, -drawW / 2 + offsetX, -drawH / 2 + offsetY, drawW, drawH);
+    } else {
+      ctx.drawImage(img, -diameter / 2, -diameter / 2, diameter, diameter);
+    }
   } else {
     ctx.beginPath();
     ctx.arc(0, 0, info.radius, 0, Math.PI * 2);
@@ -1485,7 +1489,8 @@ function drawCharacter(x, y, angle, info) {
 
 initSnowParticles();
 loadUserPrefs();
-loadLevelImages();
+loadSkinImages("default");
+loadSkinImages("color_chii");
 renderEvolutionGuide();
 loadLeaderboard();
 syncAvatarUI();
@@ -1502,7 +1507,7 @@ updateActionButtons();
         tokensEl.textContent = user.tokens;
         syncAvatarUI();
         loadUserPrefs();
-        loadLevelImages();
+        loadSkinImages(userPrefs.equippedSkin);
         renderEvolutionGuide();
         loadMails();
         startMailPolling();
